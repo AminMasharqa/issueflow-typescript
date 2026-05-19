@@ -4,7 +4,7 @@
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { Comment } from '../entities/comment.entity';
 import { User } from '../entities/user.entity';
 import { AuditLogService } from '../audit-log/audit-log.service';
@@ -27,6 +27,7 @@ export class CommentsService {
   constructor(
     @InjectRepository(Comment)
     private readonly commentsRepo: Repository<Comment>,
+    private readonly dataSource: DataSource,
     private readonly mentionsService: MentionsService,
     private readonly auditLogService: AuditLogService,
   ) {}
@@ -53,7 +54,7 @@ export class CommentsService {
   async create(
     ticketId: string,
     dto: CreateCommentDto,
-    actorUsername = 'SYSTEM',
+    actorId: string | null = null,
   ): Promise<CommentResponse> {
     const comment = this.commentsRepo.create({
       ticketId,
@@ -67,7 +68,7 @@ export class CommentsService {
     await this.mentionsService.createMentions(saved.id, users);
 
     await this.auditLogService.log(
-      actorUsername,
+      actorId,
       'CREATE_COMMENT',
       'COMMENT',
       saved.id,
@@ -93,58 +94,48 @@ export class CommentsService {
   async update(
     id: string,
     dto: UpdateCommentDto,
-    actorId: string,
-    actorUsername = 'SYSTEM',
+    actorId: string | null = null,
   ): Promise<CommentResponse> {
-    const comment = await this.commentsRepo.findOne({ where: { id } });
-    if (!comment) throw new NotFoundException(`Comment ${id} not found`);
-
-    if (
-      comment.lockedBy !== null &&
-      comment.lockedBy !== undefined &&
-      comment.lockExpiresAt &&
-      comment.lockExpiresAt > new Date() &&
-      comment.lockedBy !== actorId
-    ) {
-      throw new ConflictException(
-        'Comment is currently locked by another user',
+    const saved = await this.dataSource.transaction(async (manager) => {
+      const [{ locked }] = await manager.query(
+        `SELECT pg_try_advisory_xact_lock(hashtext($1)) AS locked`,
+        [id],
       );
-    }
+      if (!locked) {
+        throw new ConflictException(
+          'Comment is currently being updated by another request',
+        );
+      }
 
-    comment.lockedBy = actorId;
-    comment.lockExpiresAt = new Date(Date.now() + 30_000);
-    await this.commentsRepo.save(comment);
+      const comment = await manager.findOne(Comment, { where: { id } });
+      if (!comment) throw new NotFoundException(`Comment ${id} not found`);
 
-    try {
       comment.content = dto.content;
-      const saved = await this.commentsRepo.save(comment);
-      const users = await this.mentionsService.syncMentions(
-        saved.id,
-        dto.content,
-      );
+      return manager.save(comment);
+    });
 
-      await this.auditLogService.log(
-        actorUsername,
-        'UPDATE_COMMENT',
-        'COMMENT',
-        saved.id,
-        { content: dto.content },
-      );
+    const users = await this.mentionsService.syncMentions(
+      saved.id,
+      dto.content,
+    );
 
-      return this.toResponse(saved, users);
-    } finally {
-      comment.lockedBy = null;
-      comment.lockExpiresAt = null;
-      await this.commentsRepo.save(comment);
-    }
+    await this.auditLogService.log(
+      actorId,
+      'UPDATE_COMMENT',
+      'COMMENT',
+      saved.id,
+      { content: dto.content },
+    );
+
+    return this.toResponse(saved, users);
   }
 
-  async remove(id: string, actorUsername = 'SYSTEM'): Promise<void> {
+  async remove(id: string, actorId: string | null = null): Promise<void> {
     const comment = await this.commentsRepo.findOne({ where: { id } });
     if (!comment) throw new NotFoundException(`Comment ${id} not found`);
 
     await this.auditLogService.log(
-      actorUsername,
+      actorId,
       'DELETE_COMMENT',
       'COMMENT',
       id,

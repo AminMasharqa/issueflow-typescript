@@ -10,6 +10,7 @@ import { stringify } from 'csv-stringify/sync';
 import { parse } from 'csv-parse/sync';
 import { Ticket, TicketStatus } from '../entities/ticket.entity';
 import { TicketDependency } from '../entities/ticket-dependency.entity';
+import { Project } from '../entities/project.entity';
 import { AuditLogService } from '../audit-log/audit-log.service';
 import { CreateTicketDto } from './dto/create-ticket.dto';
 import { UpdateTicketDto } from './dto/update-ticket.dto';
@@ -28,12 +29,14 @@ export class TicketsService {
     private readonly ticketsRepo: Repository<Ticket>,
     @InjectRepository(TicketDependency)
     private readonly depsRepo: Repository<TicketDependency>,
+    @InjectRepository(Project)
+    private readonly projectsRepo: Repository<Project>,
     private readonly auditLogService: AuditLogService,
   ) {}
 
   async create(
     dto: CreateTicketDto,
-    actorUsername = 'SYSTEM',
+    actorId: string | null = null,
   ): Promise<Ticket> {
     const ticket = this.ticketsRepo.create({
       title: dto.title,
@@ -49,16 +52,13 @@ export class TicketsService {
     if (!ticket.assigneeId) {
       const assigneeId = await this.autoAssign(dto.projectId);
       ticket.assigneeId = assigneeId ?? null;
-      if (assigneeId) {
-        // Log auto-assign after ticket is saved (done below)
-      }
     }
 
     const saved = await this.ticketsRepo.save(ticket);
 
     if (saved.assigneeId && !dto.assigneeId) {
       await this.auditLogService.log(
-        'SYSTEM',
+        null,
         'AUTO_ASSIGN',
         'TICKET',
         saved.id,
@@ -67,7 +67,7 @@ export class TicketsService {
     }
 
     await this.auditLogService.log(
-      actorUsername,
+      actorId,
       'CREATE_TICKET',
       'TICKET',
       saved.id,
@@ -100,89 +100,96 @@ export class TicketsService {
   async update(
     id: string,
     dto: UpdateTicketDto,
-    actorId: string,
-    actorUsername = 'SYSTEM',
+    actorId: string | null = null,
   ): Promise<Ticket> {
-    const ticket = await this.findOne(id);
-
-    if (ticket.status === TicketStatus.DONE) {
-      throw new ConflictException('Cannot update a ticket with status DONE');
-    }
-
-    // Concurrent lock check
-    if (
-      ticket.lockedBy &&
-      ticket.lockExpiresAt &&
-      ticket.lockExpiresAt > new Date() &&
-      ticket.lockedBy !== actorId
-    ) {
-      throw new ConflictException('Ticket is currently locked by another user');
-    }
-
-    // Acquire lock
-    ticket.lockedBy = actorId;
-    ticket.lockExpiresAt = new Date(Date.now() + 30_000);
-    await this.ticketsRepo.save(ticket);
-
-    try {
-      // Status lifecycle check
-      if (dto.status !== undefined) {
-        if (STATUS_ORDER[dto.status] < STATUS_ORDER[ticket.status]) {
-          throw new BadRequestException(
-            `Cannot move status backward from ${ticket.status} to ${dto.status}`,
+    const saved = await this.ticketsRepo.manager.transaction(
+      async (manager) => {
+        const [{ locked }] = await manager.query(
+          `SELECT pg_try_advisory_xact_lock(hashtext($1)) AS locked`,
+          [id],
+        );
+        if (!locked) {
+          throw new ConflictException(
+            'Ticket is currently being updated by another request',
           );
         }
-        // Block transition to DONE if unresolved blockers
-        if (dto.status === TicketStatus.DONE) {
-          const blockers = await this.depsRepo.find({
-            where: { ticketId: id },
-            relations: ['blockedBy'],
-          });
-          const unresolved = blockers.filter(
-            (b) => b.blockedBy.status !== TicketStatus.DONE,
+
+        const ticket = await manager.findOne(Ticket, {
+          where: { id, deletedAt: IsNull() },
+        });
+        if (!ticket) throw new NotFoundException(`Ticket ${id} not found`);
+
+        if (ticket.status === TicketStatus.DONE) {
+          throw new BadRequestException(
+            'Cannot update a ticket with status DONE',
           );
-          if (unresolved.length > 0) {
+        }
+
+        if (dto.status !== undefined) {
+          const currentOrder = STATUS_ORDER[ticket.status];
+          const newOrder = STATUS_ORDER[dto.status];
+          if (newOrder < currentOrder) {
             throw new BadRequestException(
-              `Ticket is blocked by unresolved tickets: ${unresolved.map((b) => b.blockedById).join(', ')}`,
+              `Cannot move status backward from ${ticket.status} to ${dto.status}`,
             );
           }
+          if (newOrder > currentOrder + 1) {
+            const validNext = Object.keys(STATUS_ORDER).find(
+              (s) => STATUS_ORDER[s as TicketStatus] === currentOrder + 1,
+            );
+            throw new BadRequestException(
+              `Status must advance one step at a time: ${ticket.status} → ${validNext ?? '?'}`,
+            );
+          }
+
+          if (dto.status === TicketStatus.DONE) {
+            const blockers = await manager.find(TicketDependency, {
+              where: { ticketId: id },
+              relations: ['blockedBy'],
+            });
+            const unresolved = blockers.filter(
+              (b) => b.blockedBy.status !== TicketStatus.DONE,
+            );
+            if (unresolved.length > 0) {
+              throw new BadRequestException(
+                `Ticket is blocked by unresolved tickets: ${unresolved.map((b) => b.blockedById).join(', ')}`,
+              );
+            }
+          }
+          ticket.status = dto.status;
         }
-        ticket.status = dto.status;
-      }
 
-      if (dto.title !== undefined) ticket.title = dto.title;
-      if (dto.description !== undefined) ticket.description = dto.description;
-      if (dto.assigneeId !== undefined) ticket.assigneeId = dto.assigneeId;
-      if (dto.dueDate !== undefined)
-        ticket.dueDate = dto.dueDate ? new Date(dto.dueDate) : null;
+        if (dto.title !== undefined) ticket.title = dto.title;
+        if (dto.description !== undefined) ticket.description = dto.description;
+        if (dto.assigneeId !== undefined) ticket.assigneeId = dto.assigneeId;
+        if (dto.dueDate !== undefined)
+          ticket.dueDate = dto.dueDate ? new Date(dto.dueDate) : null;
 
-      if (dto.priority !== undefined) {
-        ticket.priority = dto.priority;
-        ticket.isOverdue = false;
-      }
+        if (dto.priority !== undefined) {
+          ticket.priority = dto.priority;
+          ticket.isOverdue = false;
+        }
 
-      const saved = await this.ticketsRepo.save(ticket);
-      await this.auditLogService.log(
-        actorUsername,
-        'UPDATE_TICKET',
-        'TICKET',
-        id,
-        dto as object,
-      );
-      return saved;
-    } finally {
-      ticket.lockedBy = null;
-      ticket.lockExpiresAt = null;
-      await this.ticketsRepo.save(ticket);
-    }
+        return manager.save(ticket);
+      },
+    );
+
+    await this.auditLogService.log(
+      actorId,
+      'UPDATE_TICKET',
+      'TICKET',
+      id,
+      dto as object,
+    );
+    return saved;
   }
 
-  async softDelete(id: string, actorUsername = 'SYSTEM'): Promise<void> {
+  async softDelete(id: string, actorId: string | null = null): Promise<void> {
     const ticket = await this.findOne(id);
     ticket.deletedAt = new Date();
     await this.ticketsRepo.save(ticket);
     await this.auditLogService.log(
-      actorUsername,
+      actorId,
       'DELETE_TICKET',
       'TICKET',
       id,
@@ -199,7 +206,7 @@ export class TicketsService {
       .getMany();
   }
 
-  async restore(id: string, actorUsername = 'SYSTEM'): Promise<Ticket> {
+  async restore(id: string, actorId: string | null = null): Promise<Ticket> {
     const ticket = await this.ticketsRepo
       .createQueryBuilder('t')
       .where('t.id = :id AND t.deleted_at IS NOT NULL', { id })
@@ -208,7 +215,7 @@ export class TicketsService {
     ticket.deletedAt = null;
     const saved = await this.ticketsRepo.save(ticket);
     await this.auditLogService.log(
-      actorUsername,
+      actorId,
       'RESTORE_TICKET',
       'TICKET',
       id,
@@ -236,12 +243,18 @@ export class TicketsService {
   async importCsv(
     buffer: Buffer,
     projectId: string,
-    actorUsername = 'SYSTEM',
+    actorId: string | null = null,
   ): Promise<{ created: number; failed: number; errors: string[] }> {
+    const project = await this.projectsRepo.findOne({
+      where: { id: projectId, deletedAt: IsNull() },
+    });
+    if (!project) {
+      throw new NotFoundException(`Project ${projectId} not found`);
+    }
+
     const rows: any[] = parse(buffer, {
       columns: true,
       skip_empty_lines: true,
-      relax_quotes: true,
     });
 
     let created = 0;
@@ -262,7 +275,7 @@ export class TicketsService {
             assigneeId: row.assigneeId || undefined,
             dueDate: row.dueDate || undefined,
           },
-          actorUsername,
+          actorId,
         );
         created++;
       } catch (e) {

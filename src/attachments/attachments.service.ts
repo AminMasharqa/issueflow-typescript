@@ -7,6 +7,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as fs from 'fs';
 import { Attachment } from '../entities/attachment.entity';
+import { AuditLogService } from '../audit-log/audit-log.service';
 
 const ALLOWED_MIME_TYPES = [
   'image/png',
@@ -21,11 +22,13 @@ export class AttachmentsService {
   constructor(
     @InjectRepository(Attachment)
     private readonly attachmentsRepo: Repository<Attachment>,
+    private readonly auditLogService: AuditLogService,
   ) {}
 
   async create(
     ticketId: string,
     file: Express.Multer.File,
+    actorId: string | null = null,
   ): Promise<Attachment> {
     if (!ALLOWED_MIME_TYPES.includes(file.mimetype)) {
       if (fs.existsSync(file.path)) fs.unlinkSync(file.path);
@@ -45,16 +48,34 @@ export class AttachmentsService {
       sizeBytes: file.size,
       storagePath: file.path,
     });
-    return this.attachmentsRepo.save(attachment);
+    const saved = await this.attachmentsRepo.save(attachment);
+
+    await this.auditLogService.log(
+      actorId,
+      'CREATE_ATTACHMENT',
+      'ATTACHMENT',
+      saved.id,
+      { ticketId, filename: saved.filename, contentType: saved.contentType },
+    );
+
+    return saved;
   }
 
   findByTicket(ticketId: string): Promise<Attachment[]> {
     return this.attachmentsRepo.find({ where: { ticketId } });
   }
 
-  async remove(id: string): Promise<void> {
+  async remove(id: string, actorId: string | null = null): Promise<void> {
     const attachment = await this.attachmentsRepo.findOne({ where: { id } });
     if (!attachment) throw new NotFoundException(`Attachment ${id} not found`);
+
+    await this.auditLogService.log(
+      actorId,
+      'DELETE_ATTACHMENT',
+      'ATTACHMENT',
+      id,
+      { ticketId: attachment.ticketId, filename: attachment.filename },
+    );
 
     if (fs.existsSync(attachment.storagePath)) {
       fs.unlinkSync(attachment.storagePath);

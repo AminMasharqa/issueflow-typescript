@@ -1,7 +1,7 @@
 ﻿import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { AuditLog } from '../entities/audit-log.entity';
+import { AuditLog, AuditActor } from '../entities/audit-log.entity';
 
 export interface AuditLogFilters {
   actor?: string;
@@ -17,7 +17,9 @@ export interface AuditLogResponse {
   action: string;
   entityType: string;
   entityId: string;
-  actor: string;
+  /** "USER" or "SYSTEM" */
+  actor: AuditActor;
+  /** UUID of the user who triggered the action; null for SYSTEM events. */
   performedBy: string | null;
   timestamp: Date;
   payload: object;
@@ -30,15 +32,20 @@ export class AuditLogService {
     private readonly auditRepo: Repository<AuditLog>,
   ) {}
 
+  /**
+   * Record a state-changing operation.
+   * @param actorId  UUID of the authenticated user, or null for SYSTEM-initiated events.
+   */
   async log(
-    actor: string,
+    actorId: string | null,
     action: string,
     entityType: string,
     entityId: string,
     payload: object = {},
   ): Promise<void> {
     const entry = this.auditRepo.create({
-      actor,
+      actor: actorId ? AuditActor.USER : AuditActor.SYSTEM,
+      performedBy: actorId ?? null,
       action,
       entityType,
       entityId,
@@ -54,7 +61,7 @@ export class AuditLogService {
       entityType: log.entityType,
       entityId: log.entityId,
       actor: log.actor,
-      performedBy: log.actor !== 'SYSTEM' ? log.actor : null,
+      performedBy: log.performedBy,
       timestamp: log.createdAt,
       payload: log.payload,
     };

@@ -16,7 +16,7 @@ export class ProjectsService {
 
   async create(
     dto: CreateProjectDto,
-    actorUsername = 'SYSTEM',
+    actorId: string | null = null,
   ): Promise<Project> {
     const project = this.projectsRepository.create({
       name: dto.name,
@@ -25,7 +25,7 @@ export class ProjectsService {
     });
     const saved = await this.projectsRepository.save(project);
     await this.auditLogService.log(
-      actorUsername,
+      actorId,
       'CREATE_PROJECT',
       'PROJECT',
       saved.id,
@@ -49,14 +49,14 @@ export class ProjectsService {
   async update(
     id: string,
     dto: UpdateProjectDto,
-    actorUsername = 'SYSTEM',
+    actorId: string | null = null,
   ): Promise<Project> {
     const project = await this.findOne(id);
     if (dto.name !== undefined) project.name = dto.name;
     if (dto.description !== undefined) project.description = dto.description;
     const saved = await this.projectsRepository.save(project);
     await this.auditLogService.log(
-      actorUsername,
+      actorId,
       'UPDATE_PROJECT',
       'PROJECT',
       id,
@@ -65,12 +65,12 @@ export class ProjectsService {
     return saved;
   }
 
-  async softDelete(id: string, actorUsername = 'SYSTEM'): Promise<void> {
+  async softDelete(id: string, actorId: string | null = null): Promise<void> {
     const project = await this.findOne(id);
     project.deletedAt = new Date();
     await this.projectsRepository.save(project);
     await this.auditLogService.log(
-      actorUsername,
+      actorId,
       'DELETE_PROJECT',
       'PROJECT',
       id,
@@ -85,7 +85,7 @@ export class ProjectsService {
       .getMany();
   }
 
-  async restore(id: string, actorUsername = 'SYSTEM'): Promise<Project> {
+  async restore(id: string, actorId: string | null = null): Promise<Project> {
     const project = await this.projectsRepository
       .createQueryBuilder('p')
       .where('p.id = :id AND p.deleted_at IS NOT NULL', { id })
@@ -95,7 +95,7 @@ export class ProjectsService {
     project.deletedAt = null;
     const saved = await this.projectsRepository.save(project);
     await this.auditLogService.log(
-      actorUsername,
+      actorId,
       'RESTORE_PROJECT',
       'PROJECT',
       id,

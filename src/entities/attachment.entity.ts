@@ -1,4 +1,5 @@
-﻿import {
+﻿import { Exclude } from 'class-transformer';
+import {
   Column,
   CreateDateColumn,
   Entity,
@@ -26,12 +27,15 @@ export class Attachment {
   @Column({ name: 'mime_type' })
   contentType: string;
 
+  @Exclude()
   @Column({ name: 'size_bytes', type: 'bigint' })
   sizeBytes: number;
 
+  @Exclude()
   @Column({ name: 'storage_path' })
   storagePath: string;
 
+  @Exclude()
   @CreateDateColumn({ name: 'uploaded_at' })
   uploadedAt: Date;
 }

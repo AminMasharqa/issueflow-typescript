@@ -23,7 +23,7 @@ export class DependenciesController {
     @Body() dto: AddDependencyDto,
     @CurrentUser() user: User,
   ) {
-    return this.dependenciesService.addDependency(ticketId, dto, user.username);
+    return this.dependenciesService.addDependency(ticketId, dto, user.id);
   }
 
   @Get()
@@ -41,7 +41,7 @@ export class DependenciesController {
     return this.dependenciesService.removeDependency(
       ticketId,
       blockerId,
-      user.username,
+      user.id,
     );
   }
 }

@@ -31,7 +31,7 @@ export class ProjectsController {
   @Post()
   @HttpCode(200)
   create(@Body() dto: CreateProjectDto, @CurrentUser() user: User) {
-    return this.projectsService.create(dto, user.username);
+    return this.projectsService.create(dto, user.id);
   }
 
   @Get()
@@ -39,37 +39,38 @@ export class ProjectsController {
     return this.projectsService.findAll();
   }
 
-  // IMPORTANT: static routes must come BEFORE /:id
+  // IMPORTANT: static routes must come BEFORE /:projectId
   @Roles(UserRole.ADMIN)
   @Get('deleted')
   findDeleted() {
     return this.projectsService.findDeleted();
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.projectsService.findOne(id);
+  @Get(':projectId')
+  findOne(@Param('projectId') projectId: string) {
+    return this.projectsService.findOne(projectId);
   }
 
-  @Patch(':id')
+  @Patch(':projectId')
   update(
-    @Param('id') id: string,
+    @Param('projectId') projectId: string,
     @Body() dto: UpdateProjectDto,
     @CurrentUser() user: User,
   ) {
-    return this.projectsService.update(id, dto, user.username);
+    return this.projectsService.update(projectId, dto, user.id);
   }
 
-  @Delete(':id')
-  softDelete(@Param('id') id: string, @CurrentUser() user: User) {
-    return this.projectsService.softDelete(id, user.username);
+  @Delete(':projectId')
+  @HttpCode(200)
+  softDelete(@Param('projectId') projectId: string, @CurrentUser() user: User) {
+    return this.projectsService.softDelete(projectId, user.id);
   }
 
   @Roles(UserRole.ADMIN)
-  @Post(':id/restore')
+  @Post(':projectId/restore')
   @HttpCode(200)
-  restore(@Param('id') id: string, @CurrentUser() user: User) {
-    return this.projectsService.restore(id, user.username);
+  restore(@Param('projectId') projectId: string, @CurrentUser() user: User) {
+    return this.projectsService.restore(projectId, user.id);
   }
 
   @Get(':projectId/workload')
