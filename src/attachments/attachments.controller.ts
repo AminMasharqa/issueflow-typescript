@@ -13,6 +13,8 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { randomUUID } from 'crypto';
 import { AttachmentsService } from './attachments.service';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { User } from '../entities/user.entity';
 
 @Controller()
 export class AttachmentsController {
@@ -50,9 +52,10 @@ export class AttachmentsController {
   create(
     @Param('ticketId') ticketId: string,
     @UploadedFile() file: Express.Multer.File,
+    @CurrentUser() user: User,
   ) {
     if (!file) throw new BadRequestException('No file uploaded');
-    return this.attachmentsService.create(ticketId, file);
+    return this.attachmentsService.create(ticketId, file, user.username);
   }
 
   @Get('tickets/:ticketId/attachments')
@@ -65,7 +68,8 @@ export class AttachmentsController {
   remove(
     @Param('ticketId') _ticketId: string,
     @Param('attachmentId') attachmentId: string,
+    @CurrentUser() user: User,
   ) {
-    return this.attachmentsService.remove(attachmentId);
+    return this.attachmentsService.remove(attachmentId, user.username);
   }
 }

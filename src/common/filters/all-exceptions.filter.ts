@@ -7,6 +7,7 @@
   Logger,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { MulterError } from 'multer';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -38,6 +39,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
       }
 
       error = this.httpStatusToError(status);
+    } else if (exception instanceof MulterError) {
+      status = HttpStatus.BAD_REQUEST;
+      error = 'Bad Request';
+      message =
+        exception.code === 'LIMIT_FILE_SIZE'
+          ? 'File size exceeds the 10 MB limit'
+          : `Upload error: ${exception.message}`;
     } else if (exception instanceof Error) {
       this.logger.error(
         `Unhandled error on ${request.method} ${request.url}: ${exception.message}`,

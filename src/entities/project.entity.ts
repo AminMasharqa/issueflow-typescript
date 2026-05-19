@@ -1,4 +1,5 @@
-﻿import {
+﻿import { Exclude } from 'class-transformer';
+import {
   Column,
   CreateDateColumn,
   Entity,
@@ -22,13 +23,16 @@ export class Project {
   @Column({ name: 'owner_id' })
   ownerId: string;
 
+  @Exclude()
   @ManyToOne(() => User)
   @JoinColumn({ name: 'owner_id' })
   owner: User;
 
+  @Exclude()
   @Column({ name: 'deleted_at', type: 'timestamptz', nullable: true })
   deletedAt: Date;
 
+  @Exclude()
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 }

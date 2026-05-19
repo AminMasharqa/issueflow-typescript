@@ -302,8 +302,8 @@ See `IMPLEMENTATION_PLAN.md` Phase 12 for full test matrix.
 |----------|--------|-----------|
 | Primary keys | UUID (`@PrimaryGeneratedColumn('uuid')`) | Spec allows UUID |
 | ORM sync | `synchronize: true` in dev | Avoids migration CLI issues; production would use migrations |
-| Token deny-list | In-memory `Set<string>` in `JwtDenyListService` | Simple; resets on restart (acceptable for assignment) |
-| Lock timeout | 30 seconds (`lockExpiresAt = NOW() + 30000ms`) | Prevents indefinite locks from crashed requests |
+| Token deny-list | Redis + JTI via `ioredis`; `SETEX deny:{jti} <ttl>` | Persistent, auto-evicting, horizontally scalable |
+| Concurrency lock | PostgreSQL advisory lock (`pg_try_advisory_xact_lock`) inside transaction | Atomic, no TOCTOU race, auto-released on tx end |
 | File storage | `./uploads/` local directory | Simplest for assignment scope |
 | Escalation schedule | Configurable via `ESCALATION_CRON` env var | Default: `* * * * *` (every minute) |
 | Response casing | camelCase (`fullName`, `isOverdue`, `openTicketCount`) | Matches README examples |
@@ -412,3 +412,47 @@ src/
 - Phase 11: `AllExceptionsFilter`
 - Phase 12: Tests
 - Phase 13: `run.md`, `prompts.md`
+
+---
+
+### Session 3 — 2026-05-19 17:18 — Claude Sonnet 4.6 (Cursor)
+**Phase:** Full README compliance audit + production-grade infrastructure improvements
+**Completed:**
+
+**Compliance fixes (README contract alignment):**
+- `fix(attachments)`: inject `AuditLogService` into `AttachmentsService`; log `CREATE_ATTACHMENT` and `DELETE_ATTACHMENT` — previously zero audit entries for attachment domain
+- `fix(attachments)`: add `@Exclude()` on `sizeBytes`, `storagePath`, `uploadedAt` in `Attachment` entity — response now returns exactly `{ id, ticketId, filename, contentType }` per README; removes filesystem path leak from API responses
+- `fix(tickets)`: add `@Exclude()` on `deletedAt`, `createdAt`, `lockedBy`, `lockExpiresAt` in `Ticket` entity — response matches README spec exactly
+- `fix(users)`: add `@Exclude()` on `createdAt` in `User` entity
+- `fix(projects)`: add `@Exclude()` on `createdAt`, `deletedAt`, `owner` in `Project` entity
+- `fix(tickets)`: change DONE-ticket update from `ConflictException` (409) to `BadRequestException` (400) — semantically correct
+- `fix(tickets)`: require `projectId` query param on `GET /tickets` and `GET /tickets/deleted`; throw 400 if missing — previously returned all tickets silently
+- `fix(tickets)`: validate project exists in `importCsv()` before processing rows; throws 404 cleanly instead of DB constraint error (500)
+- `fix(filters)`: handle `MulterError` (LIMIT_FILE_SIZE) in `AllExceptionsFilter` → returns 400 instead of 500
+- `fix(app)`: add `@Public()` to `GET /` in `AppController`
+
+**Infrastructure improvements:**
+- `refactor(auth)`: replace in-memory `Set<string>` deny-list with Redis-backed JTI deny-list
+  - Added `ioredis` dependency
+  - Added Redis service to `compose.yml` (`redis:7-alpine`)
+  - Added `REDIS_URL=redis://localhost:6379` to `.env`
+  - JWT payload now carries a `jti` (UUID) claim; deny-list stores only `deny:{jti}` with `SETEX` and the token's remaining TTL — auto-evicts, bounded size
+  - `JwtStrategy.validate()` simplified: checks `payload.jti` directly, no more raw header extraction
+  - `logout()` decodes token to extract `jti`+`exp` → computes remaining TTL → Redis write
+
+- `refactor(concurrency)`: replace two-round-trip application-level pessimistic lock (TOCTOU race) with PostgreSQL advisory lock inside a transaction
+  - `pg_try_advisory_xact_lock(hashtext(id))` — single atomic DB operation; returns false immediately if another transaction holds the lock
+  - Lock auto-released when transaction commits or rolls back — no stale lock possible
+  - Removed `lockedBy`, `locker`, `lockExpiresAt` columns from `Ticket` and `Comment` entities (TypeORM `synchronize:true` drops them on restart)
+  - `update()` signature simplified: `actorId` param removed from both `TicketsService` and `CommentsService`
+  - All unit tests updated to mock `manager.transaction` pattern; 35/35 tests pass
+
+**Tests:** 35/35 unit tests pass (`npx jest`)
+**Lint:** 0 errors (`npm run lint`)
+**TypeScript:** 0 errors (`npx tsc --noEmit`)
+**Currently on branch:** `main`
+
+**Architecture decisions updated:**
+- Token deny-list: Redis + JTI (replaces in-memory Set)
+- Concurrency: PostgreSQL advisory lock (replaces application-level pessimistic lock)
+- All README compliance gaps resolved; codebase is fully contract-compliant

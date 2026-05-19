@@ -1,4 +1,5 @@
 ﻿import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -33,6 +34,9 @@ export class TicketsController {
 
   @Get()
   findAll(@Query('projectId') projectId: string) {
+    if (!projectId) {
+      throw new BadRequestException('projectId query parameter is required');
+    }
     return this.ticketsService.findByProject(projectId);
   }
 
@@ -48,6 +52,9 @@ export class TicketsController {
   @Roles(UserRole.ADMIN)
   @Get('deleted')
   findDeleted(@Query('projectId') projectId: string) {
+    if (!projectId) {
+      throw new BadRequestException('projectId query parameter is required');
+    }
     return this.ticketsService.findDeleted(projectId);
   }
 
@@ -73,7 +80,7 @@ export class TicketsController {
     @Body() dto: UpdateTicketDto,
     @CurrentUser() user: User,
   ) {
-    return this.ticketsService.update(id, dto, user.id, user.username);
+    return this.ticketsService.update(id, dto, user.username);
   }
 
   @Delete(':id')
