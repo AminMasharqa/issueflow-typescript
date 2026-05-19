@@ -28,7 +28,7 @@ export class AttachmentsService {
   async create(
     ticketId: string,
     file: Express.Multer.File,
-    actorUsername = 'SYSTEM',
+    actorId: string | null = null,
   ): Promise<Attachment> {
     if (!ALLOWED_MIME_TYPES.includes(file.mimetype)) {
       if (fs.existsSync(file.path)) fs.unlinkSync(file.path);
@@ -51,7 +51,7 @@ export class AttachmentsService {
     const saved = await this.attachmentsRepo.save(attachment);
 
     await this.auditLogService.log(
-      actorUsername,
+      actorId,
       'CREATE_ATTACHMENT',
       'ATTACHMENT',
       saved.id,
@@ -65,12 +65,12 @@ export class AttachmentsService {
     return this.attachmentsRepo.find({ where: { ticketId } });
   }
 
-  async remove(id: string, actorUsername = 'SYSTEM'): Promise<void> {
+  async remove(id: string, actorId: string | null = null): Promise<void> {
     const attachment = await this.attachmentsRepo.findOne({ where: { id } });
     if (!attachment) throw new NotFoundException(`Attachment ${id} not found`);
 
     await this.auditLogService.log(
-      actorUsername,
+      actorId,
       'DELETE_ATTACHMENT',
       'ATTACHMENT',
       id,

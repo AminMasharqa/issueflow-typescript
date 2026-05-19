@@ -30,7 +30,7 @@ export class CommentsController {
     @Body() dto: CreateCommentDto,
     @CurrentUser() user: User,
   ) {
-    return this.commentsService.create(ticketId, dto, user.username);
+    return this.commentsService.create(ticketId, dto, user.id);
   }
 
   @Get('tickets/:ticketId/comments')
@@ -45,7 +45,7 @@ export class CommentsController {
     @Body() dto: UpdateCommentDto,
     @CurrentUser() user: User,
   ) {
-    return this.commentsService.update(commentId, dto, user.username);
+    return this.commentsService.update(commentId, dto, user.id);
   }
 
   @Delete('tickets/:ticketId/comments/:commentId')
@@ -55,7 +55,7 @@ export class CommentsController {
     @Param('commentId') commentId: string,
     @CurrentUser() user: User,
   ) {
-    return this.commentsService.remove(commentId, user.username);
+    return this.commentsService.remove(commentId, user.id);
   }
 
   @Get('users/:userId/mentions')

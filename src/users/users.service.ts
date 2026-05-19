@@ -19,7 +19,7 @@ export class UsersService {
     private readonly auditLogService: AuditLogService,
   ) {}
 
-  async create(dto: CreateUserDto): Promise<User> {
+  async create(dto: CreateUserDto, actorId: string | null = null): Promise<User> {
     const existing = await this.usersRepository.findOne({
       where: [{ username: dto.username }, { email: dto.email }],
     });
@@ -38,7 +38,7 @@ export class UsersService {
     });
     const saved = await this.usersRepository.save(user);
     await this.auditLogService.log(
-      saved.username,
+      actorId,
       'CREATE_USER',
       'USER',
       saved.id,
@@ -64,14 +64,14 @@ export class UsersService {
   async update(
     id: string,
     dto: UpdateUserDto,
-    actorUsername = 'SYSTEM',
+    actorId: string | null = null,
   ): Promise<User> {
     const user = await this.findOne(id);
     if (dto.fullName !== undefined) user.fullName = dto.fullName;
     if (dto.role !== undefined) user.role = dto.role;
     const saved = await this.usersRepository.save(user);
     await this.auditLogService.log(
-      actorUsername,
+      actorId,
       'UPDATE_USER',
       'USER',
       id,
@@ -80,9 +80,9 @@ export class UsersService {
     return saved;
   }
 
-  async remove(id: string, actorUsername = 'SYSTEM'): Promise<void> {
+  async remove(id: string, actorId: string | null = null): Promise<void> {
     const user = await this.findOne(id);
-    await this.auditLogService.log(actorUsername, 'DELETE_USER', 'USER', id, {
+    await this.auditLogService.log(actorId, 'DELETE_USER', 'USER', id, {
       username: user.username,
     });
     await this.usersRepository.remove(user);

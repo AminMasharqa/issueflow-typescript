@@ -54,7 +54,7 @@ export class CommentsService {
   async create(
     ticketId: string,
     dto: CreateCommentDto,
-    actorUsername = 'SYSTEM',
+    actorId: string | null = null,
   ): Promise<CommentResponse> {
     const comment = this.commentsRepo.create({
       ticketId,
@@ -68,7 +68,7 @@ export class CommentsService {
     await this.mentionsService.createMentions(saved.id, users);
 
     await this.auditLogService.log(
-      actorUsername,
+      actorId,
       'CREATE_COMMENT',
       'COMMENT',
       saved.id,
@@ -94,7 +94,7 @@ export class CommentsService {
   async update(
     id: string,
     dto: UpdateCommentDto,
-    actorUsername = 'SYSTEM',
+    actorId: string | null = null,
   ): Promise<CommentResponse> {
     const saved = await this.dataSource.transaction(async (manager) => {
       const [{ locked }] = await manager.query(
@@ -120,7 +120,7 @@ export class CommentsService {
     );
 
     await this.auditLogService.log(
-      actorUsername,
+      actorId,
       'UPDATE_COMMENT',
       'COMMENT',
       saved.id,
@@ -130,12 +130,12 @@ export class CommentsService {
     return this.toResponse(saved, users);
   }
 
-  async remove(id: string, actorUsername = 'SYSTEM'): Promise<void> {
+  async remove(id: string, actorId: string | null = null): Promise<void> {
     const comment = await this.commentsRepo.findOne({ where: { id } });
     if (!comment) throw new NotFoundException(`Comment ${id} not found`);
 
     await this.auditLogService.log(
-      actorUsername,
+      actorId,
       'DELETE_COMMENT',
       'COMMENT',
       id,

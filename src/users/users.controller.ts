@@ -20,8 +20,8 @@ export class UsersController {
 
   @Post()
   @HttpCode(200)
-  create(@Body() dto: CreateUserDto) {
-    return this.usersService.create(dto);
+  create(@Body() dto: CreateUserDto, @CurrentUser() user: User) {
+    return this.usersService.create(dto, user?.id ?? null);
   }
 
   @Get()
@@ -29,34 +29,35 @@ export class UsersController {
     return this.usersService.findAll();
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.usersService.findOne(id);
+  @Get(':userId')
+  findOne(@Param('userId') userId: string) {
+    return this.usersService.findOne(userId);
   }
 
   // README-required route: POST /users/update/:userId
   @Post('update/:userId')
   @HttpCode(200)
   updateByPost(
-    @Param('userId') id: string,
+    @Param('userId') userId: string,
     @Body() dto: UpdateUserDto,
     @CurrentUser() user: User,
   ) {
-    return this.usersService.update(id, dto, user.username);
+    return this.usersService.update(userId, dto, user.id);
   }
 
-  // RESTful convention: PATCH /users/:id
-  @Patch(':id')
+  // RESTful convention: PATCH /users/:userId
+  @Patch(':userId')
   update(
-    @Param('id') id: string,
+    @Param('userId') userId: string,
     @Body() dto: UpdateUserDto,
     @CurrentUser() user: User,
   ) {
-    return this.usersService.update(id, dto, user.username);
+    return this.usersService.update(userId, dto, user.id);
   }
 
-  @Delete(':id')
-  remove(@Param('id') id: string, @CurrentUser() user: User) {
-    return this.usersService.remove(id, user.username);
+  @Delete(':userId')
+  @HttpCode(200)
+  remove(@Param('userId') userId: string, @CurrentUser() user: User) {
+    return this.usersService.remove(userId, user.id);
   }
 }

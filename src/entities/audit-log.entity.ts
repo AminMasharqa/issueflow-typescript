@@ -5,13 +5,23 @@
   PrimaryGeneratedColumn,
 } from 'typeorm';
 
+export enum AuditActor {
+  USER = 'USER',
+  SYSTEM = 'SYSTEM',
+}
+
 @Entity('audit_logs')
 export class AuditLog {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column()
-  actor: string;
+  /** "USER" or "SYSTEM" — identifies the type of actor. */
+  @Column({ type: 'enum', enum: AuditActor, default: AuditActor.USER })
+  actor: AuditActor;
+
+  /** UUID of the user who triggered the action; null for SYSTEM-initiated events. */
+  @Column({ name: 'performed_by', nullable: true })
+  performedBy: string | null;
 
   @Column()
   action: string;

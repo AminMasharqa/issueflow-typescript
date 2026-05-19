@@ -29,7 +29,7 @@ export class TicketsController {
   @Post()
   @HttpCode(200)
   create(@Body() dto: CreateTicketDto, @CurrentUser() user: User) {
-    return this.ticketsService.create(dto, user.username);
+    return this.ticketsService.create(dto, user.id);
   }
 
   @Get()
@@ -40,9 +40,12 @@ export class TicketsController {
     return this.ticketsService.findByProject(projectId);
   }
 
-  // Static routes BEFORE /:id
+  // Static routes BEFORE /:ticketId
   @Get('export')
   async exportCsv(@Query('projectId') projectId: string, @Res() res: Response) {
+    if (!projectId) {
+      throw new BadRequestException('projectId query parameter is required');
+    }
     const csv = await this.ticketsService.exportCsv(projectId);
     res.setHeader('Content-Type', 'text/csv');
     res.setHeader('Content-Disposition', 'attachment; filename="tickets.csv"');
@@ -66,32 +69,39 @@ export class TicketsController {
     @Body('projectId') projectId: string,
     @CurrentUser() user: User,
   ) {
-    return this.ticketsService.importCsv(file.buffer, projectId, user.username);
+    if (!file) {
+      throw new BadRequestException('file is required');
+    }
+    if (!projectId) {
+      throw new BadRequestException('projectId is required');
+    }
+    return this.ticketsService.importCsv(file.buffer, projectId, user.id);
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.ticketsService.findOne(id);
+  @Get(':ticketId')
+  findOne(@Param('ticketId') ticketId: string) {
+    return this.ticketsService.findOne(ticketId);
   }
 
-  @Patch(':id')
+  @Patch(':ticketId')
   update(
-    @Param('id') id: string,
+    @Param('ticketId') ticketId: string,
     @Body() dto: UpdateTicketDto,
     @CurrentUser() user: User,
   ) {
-    return this.ticketsService.update(id, dto, user.username);
+    return this.ticketsService.update(ticketId, dto, user.id);
   }
 
-  @Delete(':id')
-  softDelete(@Param('id') id: string, @CurrentUser() user: User) {
-    return this.ticketsService.softDelete(id, user.username);
+  @Delete(':ticketId')
+  @HttpCode(200)
+  softDelete(@Param('ticketId') ticketId: string, @CurrentUser() user: User) {
+    return this.ticketsService.softDelete(ticketId, user.id);
   }
 
   @Roles(UserRole.ADMIN)
-  @Post(':id/restore')
+  @Post(':ticketId/restore')
   @HttpCode(200)
-  restore(@Param('id') id: string, @CurrentUser() user: User) {
-    return this.ticketsService.restore(id, user.username);
+  restore(@Param('ticketId') ticketId: string, @CurrentUser() user: User) {
+    return this.ticketsService.restore(ticketId, user.id);
   }
 }

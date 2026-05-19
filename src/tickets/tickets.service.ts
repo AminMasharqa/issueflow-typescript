@@ -36,7 +36,7 @@ export class TicketsService {
 
   async create(
     dto: CreateTicketDto,
-    actorUsername = 'SYSTEM',
+    actorId: string | null = null,
   ): Promise<Ticket> {
     const ticket = this.ticketsRepo.create({
       title: dto.title,
@@ -52,16 +52,13 @@ export class TicketsService {
     if (!ticket.assigneeId) {
       const assigneeId = await this.autoAssign(dto.projectId);
       ticket.assigneeId = assigneeId ?? null;
-      if (assigneeId) {
-        // Log auto-assign after ticket is saved (done below)
-      }
     }
 
     const saved = await this.ticketsRepo.save(ticket);
 
     if (saved.assigneeId && !dto.assigneeId) {
       await this.auditLogService.log(
-        'SYSTEM',
+        null,
         'AUTO_ASSIGN',
         'TICKET',
         saved.id,
@@ -70,7 +67,7 @@ export class TicketsService {
     }
 
     await this.auditLogService.log(
-      actorUsername,
+      actorId,
       'CREATE_TICKET',
       'TICKET',
       saved.id,
@@ -103,13 +100,10 @@ export class TicketsService {
   async update(
     id: string,
     dto: UpdateTicketDto,
-    actorUsername = 'SYSTEM',
+    actorId: string | null = null,
   ): Promise<Ticket> {
     const saved = await this.ticketsRepo.manager.transaction(
       async (manager) => {
-        // Atomically acquire a session-level advisory lock scoped to this ticket id.
-        // pg_try_advisory_xact_lock returns false immediately if another transaction
-        // holds the lock — no waiting, no race window.
         const [{ locked }] = await manager.query(
           `SELECT pg_try_advisory_xact_lock(hashtext($1)) AS locked`,
           [id],
@@ -132,11 +126,22 @@ export class TicketsService {
         }
 
         if (dto.status !== undefined) {
-          if (STATUS_ORDER[dto.status] < STATUS_ORDER[ticket.status]) {
+          const currentOrder = STATUS_ORDER[ticket.status];
+          const newOrder = STATUS_ORDER[dto.status];
+          if (newOrder < currentOrder) {
             throw new BadRequestException(
               `Cannot move status backward from ${ticket.status} to ${dto.status}`,
             );
           }
+          if (newOrder > currentOrder + 1) {
+            const validNext = Object.keys(STATUS_ORDER).find(
+              (s) => STATUS_ORDER[s as TicketStatus] === currentOrder + 1,
+            );
+            throw new BadRequestException(
+              `Status must advance one step at a time: ${ticket.status} → ${validNext ?? '?'}`,
+            );
+          }
+
           if (dto.status === TicketStatus.DONE) {
             const blockers = await manager.find(TicketDependency, {
               where: { ticketId: id },
@@ -166,12 +171,11 @@ export class TicketsService {
         }
 
         return manager.save(ticket);
-        // Advisory lock is released automatically when the transaction commits.
       },
     );
 
     await this.auditLogService.log(
-      actorUsername,
+      actorId,
       'UPDATE_TICKET',
       'TICKET',
       id,
@@ -180,12 +184,12 @@ export class TicketsService {
     return saved;
   }
 
-  async softDelete(id: string, actorUsername = 'SYSTEM'): Promise<void> {
+  async softDelete(id: string, actorId: string | null = null): Promise<void> {
     const ticket = await this.findOne(id);
     ticket.deletedAt = new Date();
     await this.ticketsRepo.save(ticket);
     await this.auditLogService.log(
-      actorUsername,
+      actorId,
       'DELETE_TICKET',
       'TICKET',
       id,
@@ -202,7 +206,7 @@ export class TicketsService {
       .getMany();
   }
 
-  async restore(id: string, actorUsername = 'SYSTEM'): Promise<Ticket> {
+  async restore(id: string, actorId: string | null = null): Promise<Ticket> {
     const ticket = await this.ticketsRepo
       .createQueryBuilder('t')
       .where('t.id = :id AND t.deleted_at IS NOT NULL', { id })
@@ -211,7 +215,7 @@ export class TicketsService {
     ticket.deletedAt = null;
     const saved = await this.ticketsRepo.save(ticket);
     await this.auditLogService.log(
-      actorUsername,
+      actorId,
       'RESTORE_TICKET',
       'TICKET',
       id,
@@ -239,7 +243,7 @@ export class TicketsService {
   async importCsv(
     buffer: Buffer,
     projectId: string,
-    actorUsername = 'SYSTEM',
+    actorId: string | null = null,
   ): Promise<{ created: number; failed: number; errors: string[] }> {
     const project = await this.projectsRepo.findOne({
       where: { id: projectId, deletedAt: IsNull() },
@@ -251,7 +255,6 @@ export class TicketsService {
     const rows: any[] = parse(buffer, {
       columns: true,
       skip_empty_lines: true,
-      relax_quotes: true,
     });
 
     let created = 0;
@@ -272,7 +275,7 @@ export class TicketsService {
             assigneeId: row.assigneeId || undefined,
             dueDate: row.dueDate || undefined,
           },
-          actorUsername,
+          actorId,
         );
         created++;
       } catch (e) {

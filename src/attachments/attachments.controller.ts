@@ -55,7 +55,7 @@ export class AttachmentsController {
     @CurrentUser() user: User,
   ) {
     if (!file) throw new BadRequestException('No file uploaded');
-    return this.attachmentsService.create(ticketId, file, user.username);
+    return this.attachmentsService.create(ticketId, file, user.id);
   }
 
   @Get('tickets/:ticketId/attachments')
@@ -70,6 +70,6 @@ export class AttachmentsController {
     @Param('attachmentId') attachmentId: string,
     @CurrentUser() user: User,
   ) {
-    return this.attachmentsService.remove(attachmentId, user.username);
+    return this.attachmentsService.remove(attachmentId, user.id);
   }
 }

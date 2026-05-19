@@ -30,7 +30,7 @@ export class DependenciesService {
   async addDependency(
     ticketId: string,
     dto: AddDependencyDto,
-    actorUsername = 'SYSTEM',
+    actorId: string | null = null,
   ): Promise<TicketDependency> {
     if (ticketId === dto.blockedBy) {
       throw new BadRequestException('A ticket cannot block itself');
@@ -62,7 +62,7 @@ export class DependenciesService {
     const saved = await this.depsRepo.save(dep);
 
     await this.auditLogService.log(
-      actorUsername,
+      actorId,
       'ADD_DEPENDENCY',
       'TICKET',
       ticketId,
@@ -87,7 +87,7 @@ export class DependenciesService {
   async removeDependency(
     ticketId: string,
     blockerId: string,
-    actorUsername = 'SYSTEM',
+    actorId: string | null = null,
   ): Promise<void> {
     const dep = await this.depsRepo.findOne({
       where: { ticketId, blockedById: blockerId },
@@ -97,7 +97,7 @@ export class DependenciesService {
     }
     await this.depsRepo.remove(dep);
     await this.auditLogService.log(
-      actorUsername,
+      actorId,
       'REMOVE_DEPENDENCY',
       'TICKET',
       ticketId,
