@@ -24,6 +24,7 @@ export class CommentsController {
   ) {}
 
   @Post('tickets/:ticketId/comments')
+  @HttpCode(200)
   create(
     @Param('ticketId') ticketId: string,
     @Body() dto: CreateCommentDto,
@@ -37,19 +38,24 @@ export class CommentsController {
     return this.commentsService.findByTicket(ticketId);
   }
 
-  @Patch('comments/:id')
+  @Patch('tickets/:ticketId/comments/:commentId')
   update(
-    @Param('id') id: string,
+    @Param('ticketId') _ticketId: string,
+    @Param('commentId') commentId: string,
     @Body() dto: UpdateCommentDto,
     @CurrentUser() user: User,
   ) {
-    return this.commentsService.update(id, dto, user.id, user.username);
+    return this.commentsService.update(commentId, dto, user.id, user.username);
   }
 
-  @Delete('comments/:id')
-  @HttpCode(204)
-  remove(@Param('id') id: string, @CurrentUser() user: User) {
-    return this.commentsService.remove(id, user.username);
+  @Delete('tickets/:ticketId/comments/:commentId')
+  @HttpCode(200)
+  remove(
+    @Param('ticketId') _ticketId: string,
+    @Param('commentId') commentId: string,
+    @CurrentUser() user: User,
+  ) {
+    return this.commentsService.remove(commentId, user.username);
   }
 
   @Get('users/:userId/mentions')

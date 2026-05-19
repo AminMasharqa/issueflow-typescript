@@ -19,6 +19,7 @@ export class AttachmentsController {
   constructor(private readonly attachmentsService: AttachmentsService) {}
 
   @Post('tickets/:ticketId/attachments')
+  @HttpCode(200)
   @UseInterceptors(
     FileInterceptor('file', {
       storage: diskStorage({
@@ -59,9 +60,12 @@ export class AttachmentsController {
     return this.attachmentsService.findByTicket(ticketId);
   }
 
-  @Delete('attachments/:id')
-  @HttpCode(204)
-  remove(@Param('id') id: string) {
-    return this.attachmentsService.remove(id);
+  @Delete('tickets/:ticketId/attachments/:attachmentId')
+  @HttpCode(200)
+  remove(
+    @Param('ticketId') _ticketId: string,
+    @Param('attachmentId') attachmentId: string,
+  ) {
+    return this.attachmentsService.remove(attachmentId);
   }
 }

@@ -3,6 +3,7 @@
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   Patch,
   Post,
@@ -28,6 +29,7 @@ export class ProjectsController {
   ) {}
 
   @Post()
+  @HttpCode(200)
   create(@Body() dto: CreateProjectDto, @CurrentUser() user: User) {
     return this.projectsService.create(dto, user.username);
   }

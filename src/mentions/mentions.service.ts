@@ -80,16 +80,16 @@ export class MentionsService {
     userId: string,
     page: number,
     pageSize: number,
-  ): Promise<Comment[]> {
+  ): Promise<{ data: Comment[]; total: number; page: number }> {
     const offset = (page - 1) * pageSize;
-    const mentions = await this.mentionsRepo
+    const [mentions, total] = await this.mentionsRepo
       .createQueryBuilder('m')
       .innerJoinAndSelect('m.comment', 'c')
       .where('m.userId = :userId', { userId })
       .orderBy('c.createdAt', 'DESC')
       .skip(offset)
       .take(pageSize)
-      .getMany();
-    return mentions.map((m) => m.comment);
+      .getManyAndCount();
+    return { data: mentions.map((m) => m.comment), total, page };
   }
 }

@@ -17,6 +17,7 @@ export class DependenciesController {
   constructor(private readonly dependenciesService: DependenciesService) {}
 
   @Post()
+  @HttpCode(200)
   addDependency(
     @Param('ticketId') ticketId: string,
     @Body() dto: AddDependencyDto,

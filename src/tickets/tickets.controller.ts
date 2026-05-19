@@ -3,6 +3,7 @@
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   Patch,
   Post,
@@ -25,6 +26,7 @@ export class TicketsController {
   constructor(private readonly ticketsService: TicketsService) {}
 
   @Post()
+  @HttpCode(200)
   create(@Body() dto: CreateTicketDto, @CurrentUser() user: User) {
     return this.ticketsService.create(dto, user.username);
   }
@@ -50,6 +52,7 @@ export class TicketsController {
   }
 
   @Post('import')
+  @HttpCode(200)
   @UseInterceptors(FileInterceptor('file'))
   importCsv(
     @UploadedFile() file: Express.Multer.File,

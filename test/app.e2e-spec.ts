@@ -34,7 +34,7 @@ describe('IssueFlow API (e2e)', () => {
     app.useGlobalFilters(new AllExceptionsFilter());
     await app.init();
 
-    // Seed users directly via service (POST /users endpoint has been removed)
+    // Seed users directly via service (POST /users requires JWT — bootstrap via service)
     const usersService = app.get(UsersService);
     const adminUser = await usersService.create({
       username: ADMIN_USER,
@@ -58,12 +58,12 @@ describe('IssueFlow API (e2e)', () => {
     const adminLogin = await request(app.getHttpServer())
       .post('/auth/login')
       .send({ username: ADMIN_USER, password: 'pass123' });
-    adminToken = adminLogin.body.access_token;
+    adminToken = adminLogin.body.accessToken;
 
     const devLogin = await request(app.getHttpServer())
       .post('/auth/login')
       .send({ username: DEV_USER, password: 'pass123' });
-    devToken = devLogin.body.access_token;
+    devToken = devLogin.body.accessToken;
 
     // Create project
     const projRes = await request(app.getHttpServer())
@@ -84,14 +84,16 @@ describe('IssueFlow API (e2e)', () => {
     await app.close();
   });
 
-  // â”€â”€ Auth â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Auth ──────────────────────────────────────────────────────────────
   describe('Auth', () => {
     it('POST /auth/login with valid credentials returns JWT', async () => {
       const res = await request(app.getHttpServer())
         .post('/auth/login')
         .send({ username: ADMIN_USER, password: 'pass123' });
-      expect(res.status).toBe(201);
-      expect(res.body.access_token).toBeDefined();
+      expect(res.status).toBe(200);
+      expect(res.body.accessToken).toBeDefined();
+      expect(res.body.tokenType).toBe('Bearer');
+      expect(res.body.expiresIn).toBe(3600);
     });
 
     it('POST /auth/login with wrong password returns 401', async () => {
@@ -130,7 +132,7 @@ describe('IssueFlow API (e2e)', () => {
       const loginRes = await request(app.getHttpServer())
         .post('/auth/login')
         .send({ username: throwawayUser, password: 'pass123' });
-      const tempToken = loginRes.body.access_token;
+      const tempToken = loginRes.body.accessToken;
 
       const logoutRes = await request(app.getHttpServer())
         .post('/auth/logout')
@@ -145,14 +147,47 @@ describe('IssueFlow API (e2e)', () => {
     });
   });
 
-  // â”€â”€ Users â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Users ─────────────────────────────────────────────────────────────
   describe('Users', () => {
-    it('POST /users is removed - returns 404', async () => {
+    it('POST /users creates user (requires JWT, returns 200)', async () => {
       const res = await request(app.getHttpServer())
         .post('/users')
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({ username: 'anyone', email: 'anyone@test.com', fullName: 'Anyone', password: 'pass123', role: 'DEVELOPER' });
-      expect(res.status).toBe(404);
+        .send({ username: `newuser_${RUN_ID}`, email: `newuser_${RUN_ID}@test.com`, fullName: 'New User X', password: 'pass123', role: 'DEVELOPER' });
+      expect(res.status).toBe(200);
+      expect(res.body.username).toBe(`newuser_${RUN_ID}`);
+      expect(res.body.password).toBeUndefined();
+    });
+
+    it('POST /users without JWT returns 401', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/users')
+        .send({ username: `nojwt_${RUN_ID}`, email: `nojwt_${RUN_ID}@test.com`, fullName: 'No JWT', password: 'pass123', role: 'DEVELOPER' });
+      expect(res.status).toBe(401);
+    });
+
+    it('POST /users with invalid role returns 400', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/users')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ username: `baduser_${RUN_ID}`, email: `bad_${RUN_ID}@test.com`, fullName: 'Bad', password: 'pass123', role: 'SUPERUSER' });
+      expect(res.status).toBe(400);
+    });
+
+    it('POST /users with duplicate username returns 409', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/users')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ username: ADMIN_USER, email: `other_${RUN_ID}@test.com`, fullName: 'Dup', password: 'pass123', role: 'ADMIN' });
+      expect(res.status).toBe(409);
+    });
+
+    it('POST /users with duplicate email returns 409', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/users')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ username: `unique_${RUN_ID}`, email: `${ADMIN_USER}@test.com`, fullName: 'Dup', password: 'pass123', role: 'ADMIN' });
+      expect(res.status).toBe(409);
     });
 
     it('GET /users returns array without passwords', async () => {
@@ -172,7 +207,7 @@ describe('IssueFlow API (e2e)', () => {
     });
   });
 
-  // â”€â”€ Projects â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Projects ──────────────────────────────────────────────────────────
   describe('Projects', () => {
     it('GET /projects excludes soft-deleted', async () => {
       const res = await request(app.getHttpServer())
@@ -217,18 +252,18 @@ describe('IssueFlow API (e2e)', () => {
     });
   });
 
-  // â”€â”€ Tickets â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Tickets ───────────────────────────────────────────────────────────
   describe('Tickets', () => {
     it('POST /tickets includes isOverdue in response', async () => {
       const res = await request(app.getHttpServer())
         .post('/tickets')
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ title: 'Isoverdue Test', priority: 'LOW', type: 'FEATURE', projectId, assigneeId: devId });
-      expect(res.status).toBe(201);
+      expect(res.status).toBe(200);
       expect(res.body.isOverdue).toBe(false);
     });
 
-    it('PATCH /tickets/:id enforces forward-only transitions (backward â†’ 400)', async () => {
+    it('PATCH /tickets/:id enforces forward-only transitions (backward → 400)', async () => {
       // First advance to IN_PROGRESS
       await request(app.getHttpServer())
         .patch(`/tickets/${ticketId}`)
@@ -296,14 +331,14 @@ describe('IssueFlow API (e2e)', () => {
     });
   });
 
-  // â”€â”€ Comments + @Mentions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Comments + @Mentions ──────────────────────────────────────────────
   describe('Comments + @Mentions', () => {
     it('POST /tickets/:id/comments creates comment with mentionedUsers', async () => {
       const res = await request(app.getHttpServer())
         .post(`/tickets/${ticketId}/comments`)
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ content: `Hey @${DEV_USER} please review`, authorId: adminId });
-      expect(res.status).toBe(201);
+      expect(res.status).toBe(200);
       expect(res.body.mentionedUsers).toBeDefined();
       expect(res.body.mentionedUsers).toHaveLength(1);
       expect(res.body.mentionedUsers[0].username).toBe(DEV_USER);
@@ -315,7 +350,7 @@ describe('IssueFlow API (e2e)', () => {
         .post(`/tickets/${ticketId}/comments`)
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ content: `@${DEV_USER.toUpperCase()} please check`, authorId: adminId });
-      expect(res.status).toBe(201);
+      expect(res.status).toBe(200);
       expect(res.body.mentionedUsers[0].username.toLowerCase()).toBe(DEV_USER.toLowerCase());
     });
 
@@ -328,9 +363,9 @@ describe('IssueFlow API (e2e)', () => {
       res.body.forEach((c: any) => expect(c.mentionedUsers).toBeDefined());
     });
 
-    it('PATCH /comments/:id updates and re-evaluates mentions (removes old, adds new)', async () => {
+    it('PATCH /tickets/:ticketId/comments/:commentId updates and re-evaluates mentions (removes old, adds new)', async () => {
       const res = await request(app.getHttpServer())
-        .patch(`/comments/${commentId}`)
+        .patch(`/tickets/${ticketId}/comments/${commentId}`)
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ content: `Updated: @${ADMIN_USER} only` });
       expect(res.status).toBe(200);
@@ -339,15 +374,17 @@ describe('IssueFlow API (e2e)', () => {
       expect(usernames).not.toContain(DEV_USER);
     });
 
-    it('GET /users/:userId/mentions returns comments newest first', async () => {
+    it('GET /users/:userId/mentions returns paginated { data, total, page }', async () => {
       const res = await request(app.getHttpServer())
         .get(`/users/${devId}/mentions?page=1&pageSize=10`)
         .set('Authorization', `Bearer ${adminToken}`);
       expect(res.status).toBe(200);
-      expect(Array.isArray(res.body)).toBe(true);
+      expect(Array.isArray(res.body.data)).toBe(true);
+      expect(typeof res.body.total).toBe('number');
+      expect(res.body.page).toBe(1);
     });
 
-    it('DELETE /comments/:id removes comment', async () => {
+    it('DELETE /tickets/:ticketId/comments/:commentId removes comment', async () => {
       const newC = await request(app.getHttpServer())
         .post(`/tickets/${ticketId}/comments`)
         .set('Authorization', `Bearer ${adminToken}`)
@@ -355,13 +392,13 @@ describe('IssueFlow API (e2e)', () => {
       const cId = newC.body.id;
 
       const res = await request(app.getHttpServer())
-        .delete(`/comments/${cId}`)
+        .delete(`/tickets/${ticketId}/comments/${cId}`)
         .set('Authorization', `Bearer ${adminToken}`);
       expect([200, 204]).toContain(res.status);
     });
   });
 
-  // â”€â”€ Ticket Dependencies â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Ticket Dependencies ───────────────────────────────────────────────
   describe('Ticket Dependencies', () => {
     let blockerTicketId: string;
     let blockedTicketId: string;
@@ -385,7 +422,7 @@ describe('IssueFlow API (e2e)', () => {
         .post(`/tickets/${blockedTicketId}/dependencies`)
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ blockedBy: blockerTicketId });
-      expect(res.status).toBe(201);
+      expect(res.status).toBe(200);
     });
 
     it('GET /tickets/:id/dependencies lists blockers', async () => {
@@ -396,7 +433,7 @@ describe('IssueFlow API (e2e)', () => {
       expect(Array.isArray(res.body)).toBe(true);
     });
 
-    it('DONE transition blocked by unresolved dependency â†’ 400', async () => {
+    it('DONE transition blocked by unresolved dependency → 400', async () => {
       // First advance ticket through states
       await request(app.getHttpServer())
         .patch(`/tickets/${blockedTicketId}`)
@@ -450,19 +487,19 @@ describe('IssueFlow API (e2e)', () => {
     });
   });
 
-  // â”€â”€ Auto-Assignment â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Auto-Assignment ───────────────────────────────────────────────────
   describe('Auto-Assignment', () => {
     it('POST /tickets without assigneeId auto-assigns to least-loaded developer', async () => {
       const res = await request(app.getHttpServer())
         .post('/tickets')
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ title: 'Auto Assign Test', priority: 'MEDIUM', type: 'FEATURE', projectId });
-      expect(res.status).toBe(201);
+      expect(res.status).toBe(200);
       expect(res.body.assigneeId).not.toBeNull();
     });
   });
 
-  // â”€â”€ Audit Log â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Audit Log ─────────────────────────────────────────────────────────
   describe('Audit Log', () => {
     it('GET /audit-logs returns entries in descending order', async () => {
       const res = await request(app.getHttpServer())
@@ -498,7 +535,7 @@ describe('IssueFlow API (e2e)', () => {
     });
   });
 
-  // â”€â”€ CSV Import â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── CSV Import ────────────────────────────────────────────────────────
   describe('CSV Import', () => {
     it('POST /tickets/import returns { created, failed, errors }', async () => {
       const csvContent = `title,priority,type,status\n"Import Test","HIGH","BUG","TODO"\n"Bad ticket","INVALID","BUG","TODO"`;
@@ -507,7 +544,7 @@ describe('IssueFlow API (e2e)', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .attach('file', Buffer.from(csvContent), { filename: 'tickets.csv', contentType: 'text/csv' })
         .field('projectId', projectId);
-      expect(res.status).toBe(201);
+      expect(res.status).toBe(200);
       expect(res.body).toHaveProperty('created');
       expect(res.body).toHaveProperty('failed');
       expect(res.body).toHaveProperty('errors');
@@ -516,7 +553,7 @@ describe('IssueFlow API (e2e)', () => {
     });
   });
 
-  // â”€â”€ Workload â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Workload ──────────────────────────────────────────────────────────
   describe('Workload', () => {
     it('GET /projects/:id/workload returns sorted developer workload', async () => {
       const res = await request(app.getHttpServer())
@@ -531,7 +568,7 @@ describe('IssueFlow API (e2e)', () => {
     });
   });
 
-  // â”€â”€ Error Handling â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Error Handling ────────────────────────────────────────────────────
   describe('Error Handling (AllExceptionsFilter)', () => {
     it('404 response is structured with no stack trace', async () => {
       const res = await request(app.getHttpServer())
