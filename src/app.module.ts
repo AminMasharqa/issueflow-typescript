@@ -14,6 +14,7 @@ import { CommentsModule } from './comments/comments.module';
 import { AuditLogModule } from './audit-log/audit-log.module';
 import { DependenciesModule } from './dependencies/dependencies.module';
 import { AttachmentsModule } from './attachments/attachments.module';
+import { SchedulerModule } from './scheduler/scheduler.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 
@@ -30,6 +31,7 @@ import { RolesGuard } from './common/guards/roles.guard';
     AuditLogModule,
     DependenciesModule,
     AttachmentsModule,
+    SchedulerModule,
   ],
   controllers: [AppController],
   providers: [
