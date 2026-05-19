@@ -55,7 +55,7 @@ describe('EscalationService', () => {
     auditLogService = mockAuditLog;
   });
 
-  it('promotes LOW → MEDIUM for overdue ticket', async () => {
+  it('promotes LOW â†’ MEDIUM for overdue ticket', async () => {
     const ticket = makeTicket({ priority: TicketPriority.LOW });
     ticketsRepo.find.mockResolvedValue([ticket]);
     ticketsRepo.save.mockImplementation(async (t: any) => t);
@@ -75,7 +75,7 @@ describe('EscalationService', () => {
     );
   });
 
-  it('promotes MEDIUM → HIGH', async () => {
+  it('promotes MEDIUM â†’ HIGH', async () => {
     const ticket = makeTicket({ priority: TicketPriority.MEDIUM });
     ticketsRepo.find.mockResolvedValue([ticket]);
     ticketsRepo.save.mockImplementation(async (t: any) => t);
@@ -84,7 +84,7 @@ describe('EscalationService', () => {
     expect(ticket.priority).toBe(TicketPriority.HIGH);
   });
 
-  it('promotes HIGH → CRITICAL and sets isOverdue', async () => {
+  it('promotes HIGH â†’ CRITICAL and sets isOverdue', async () => {
     const ticket = makeTicket({ priority: TicketPriority.HIGH });
     ticketsRepo.find.mockResolvedValue([ticket]);
     ticketsRepo.save.mockImplementation(async (t: any) => t);

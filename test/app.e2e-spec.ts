@@ -29,8 +29,16 @@ describe('IssueFlow API (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
-    app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
+    app.useGlobalInterceptors(
+      new ClassSerializerInterceptor(app.get(Reflector)),
+    );
     app.useGlobalFilters(new AllExceptionsFilter());
     await app.init();
 
@@ -76,7 +84,13 @@ describe('IssueFlow API (e2e)', () => {
     const ticketRes = await request(app.getHttpServer())
       .post('/tickets')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ title: 'E2E Ticket', priority: 'HIGH', type: 'BUG', projectId, assigneeId: devId });
+      .send({
+        title: 'E2E Ticket',
+        priority: 'HIGH',
+        type: 'BUG',
+        projectId,
+        assigneeId: devId,
+      });
     ticketId = ticketRes.body.id;
   });
 
@@ -153,7 +167,13 @@ describe('IssueFlow API (e2e)', () => {
       const res = await request(app.getHttpServer())
         .post('/users')
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({ username: `newuser_${RUN_ID}`, email: `newuser_${RUN_ID}@test.com`, fullName: 'New User X', password: 'pass123', role: 'DEVELOPER' });
+        .send({
+          username: `newuser_${RUN_ID}`,
+          email: `newuser_${RUN_ID}@test.com`,
+          fullName: 'New User X',
+          password: 'pass123',
+          role: 'DEVELOPER',
+        });
       expect(res.status).toBe(200);
       expect(res.body.username).toBe(`newuser_${RUN_ID}`);
       expect(res.body.password).toBeUndefined();
@@ -162,7 +182,13 @@ describe('IssueFlow API (e2e)', () => {
     it('POST /users without JWT returns 401', async () => {
       const res = await request(app.getHttpServer())
         .post('/users')
-        .send({ username: `nojwt_${RUN_ID}`, email: `nojwt_${RUN_ID}@test.com`, fullName: 'No JWT', password: 'pass123', role: 'DEVELOPER' });
+        .send({
+          username: `nojwt_${RUN_ID}`,
+          email: `nojwt_${RUN_ID}@test.com`,
+          fullName: 'No JWT',
+          password: 'pass123',
+          role: 'DEVELOPER',
+        });
       expect(res.status).toBe(401);
     });
 
@@ -170,7 +196,13 @@ describe('IssueFlow API (e2e)', () => {
       const res = await request(app.getHttpServer())
         .post('/users')
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({ username: `baduser_${RUN_ID}`, email: `bad_${RUN_ID}@test.com`, fullName: 'Bad', password: 'pass123', role: 'SUPERUSER' });
+        .send({
+          username: `baduser_${RUN_ID}`,
+          email: `bad_${RUN_ID}@test.com`,
+          fullName: 'Bad',
+          password: 'pass123',
+          role: 'SUPERUSER',
+        });
       expect(res.status).toBe(400);
     });
 
@@ -178,7 +210,13 @@ describe('IssueFlow API (e2e)', () => {
       const res = await request(app.getHttpServer())
         .post('/users')
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({ username: ADMIN_USER, email: `other_${RUN_ID}@test.com`, fullName: 'Dup', password: 'pass123', role: 'ADMIN' });
+        .send({
+          username: ADMIN_USER,
+          email: `other_${RUN_ID}@test.com`,
+          fullName: 'Dup',
+          password: 'pass123',
+          role: 'ADMIN',
+        });
       expect(res.status).toBe(409);
     });
 
@@ -186,7 +224,13 @@ describe('IssueFlow API (e2e)', () => {
       const res = await request(app.getHttpServer())
         .post('/users')
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({ username: `unique_${RUN_ID}`, email: `${ADMIN_USER}@test.com`, fullName: 'Dup', password: 'pass123', role: 'ADMIN' });
+        .send({
+          username: `unique_${RUN_ID}`,
+          email: `${ADMIN_USER}@test.com`,
+          fullName: 'Dup',
+          password: 'pass123',
+          role: 'ADMIN',
+        });
       expect(res.status).toBe(409);
     });
 
@@ -258,7 +302,13 @@ describe('IssueFlow API (e2e)', () => {
       const res = await request(app.getHttpServer())
         .post('/tickets')
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({ title: 'Isoverdue Test', priority: 'LOW', type: 'FEATURE', projectId, assigneeId: devId });
+        .send({
+          title: 'Isoverdue Test',
+          priority: 'LOW',
+          type: 'FEATURE',
+          projectId,
+          assigneeId: devId,
+        });
       expect(res.status).toBe(200);
       expect(res.body.isOverdue).toBe(false);
     });
@@ -282,7 +332,13 @@ describe('IssueFlow API (e2e)', () => {
       const t = await request(app.getHttpServer())
         .post('/tickets')
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({ title: 'Soft Del', priority: 'LOW', type: 'BUG', projectId, assigneeId: devId });
+        .send({
+          title: 'Soft Del',
+          priority: 'LOW',
+          type: 'BUG',
+          projectId,
+          assigneeId: devId,
+        });
 
       const delRes = await request(app.getHttpServer())
         .delete(`/tickets/${t.body.id}`)
@@ -313,7 +369,13 @@ describe('IssueFlow API (e2e)', () => {
       const t = await request(app.getHttpServer())
         .post('/tickets')
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({ title: 'Overdue Reset', priority: 'HIGH', type: 'BUG', projectId, assigneeId: devId });
+        .send({
+          title: 'Overdue Reset',
+          priority: 'HIGH',
+          type: 'BUG',
+          projectId,
+          assigneeId: devId,
+        });
 
       const res = await request(app.getHttpServer())
         .patch(`/tickets/${t.body.id}`)
@@ -349,9 +411,14 @@ describe('IssueFlow API (e2e)', () => {
       const res = await request(app.getHttpServer())
         .post(`/tickets/${ticketId}/comments`)
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({ content: `@${DEV_USER.toUpperCase()} please check`, authorId: adminId });
+        .send({
+          content: `@${DEV_USER.toUpperCase()} please check`,
+          authorId: adminId,
+        });
       expect(res.status).toBe(200);
-      expect(res.body.mentionedUsers[0].username.toLowerCase()).toBe(DEV_USER.toLowerCase());
+      expect(res.body.mentionedUsers[0].username.toLowerCase()).toBe(
+        DEV_USER.toLowerCase(),
+      );
     });
 
     it('GET /tickets/:id/comments returns mentionedUsers array on each comment', async () => {
@@ -407,13 +474,25 @@ describe('IssueFlow API (e2e)', () => {
       const t1 = await request(app.getHttpServer())
         .post('/tickets')
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({ title: 'Blocker', priority: 'HIGH', type: 'BUG', projectId, assigneeId: devId });
+        .send({
+          title: 'Blocker',
+          priority: 'HIGH',
+          type: 'BUG',
+          projectId,
+          assigneeId: devId,
+        });
       blockerTicketId = t1.body.id;
 
       const t2 = await request(app.getHttpServer())
         .post('/tickets')
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({ title: 'Blocked Ticket', priority: 'MEDIUM', type: 'FEATURE', projectId, assigneeId: devId });
+        .send({
+          title: 'Blocked Ticket',
+          priority: 'MEDIUM',
+          type: 'FEATURE',
+          projectId,
+          assigneeId: devId,
+        });
       blockedTicketId = t2.body.id;
     });
 
@@ -460,7 +539,13 @@ describe('IssueFlow API (e2e)', () => {
       const otherTicket = await request(app.getHttpServer())
         .post('/tickets')
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({ title: 'Other', priority: 'LOW', type: 'BUG', projectId: otherProj.body.id, assigneeId: devId });
+        .send({
+          title: 'Other',
+          priority: 'LOW',
+          type: 'BUG',
+          projectId: otherProj.body.id,
+          assigneeId: devId,
+        });
 
       const res = await request(app.getHttpServer())
         .post(`/tickets/${blockedTicketId}/dependencies`)
@@ -493,7 +578,12 @@ describe('IssueFlow API (e2e)', () => {
       const res = await request(app.getHttpServer())
         .post('/tickets')
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({ title: 'Auto Assign Test', priority: 'MEDIUM', type: 'FEATURE', projectId });
+        .send({
+          title: 'Auto Assign Test',
+          priority: 'MEDIUM',
+          type: 'FEATURE',
+          projectId,
+        });
       expect(res.status).toBe(200);
       expect(res.body.assigneeId).not.toBeNull();
     });
@@ -542,7 +632,10 @@ describe('IssueFlow API (e2e)', () => {
       const res = await request(app.getHttpServer())
         .post('/tickets/import')
         .set('Authorization', `Bearer ${adminToken}`)
-        .attach('file', Buffer.from(csvContent), { filename: 'tickets.csv', contentType: 'text/csv' })
+        .attach('file', Buffer.from(csvContent), {
+          filename: 'tickets.csv',
+          contentType: 'text/csv',
+        })
         .field('projectId', projectId);
       expect(res.status).toBe(200);
       expect(res.body).toHaveProperty('created');
@@ -563,7 +656,9 @@ describe('IssueFlow API (e2e)', () => {
       expect(Array.isArray(res.body)).toBe(true);
       // Should be sorted ascending by openTicketCount
       for (let i = 1; i < res.body.length; i++) {
-        expect(res.body[i].openTicketCount).toBeGreaterThanOrEqual(res.body[i - 1].openTicketCount);
+        expect(res.body[i].openTicketCount).toBeGreaterThanOrEqual(
+          res.body[i - 1].openTicketCount,
+        );
       }
     });
   });

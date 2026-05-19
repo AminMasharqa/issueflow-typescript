@@ -12,6 +12,17 @@ export interface AuditLogFilters {
   to?: string;
 }
 
+export interface AuditLogResponse {
+  id: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  actor: string;
+  performedBy: string | null;
+  timestamp: Date;
+  payload: object;
+}
+
 @Injectable()
 export class AuditLogService {
   constructor(
@@ -36,7 +47,20 @@ export class AuditLogService {
     await this.auditRepo.save(entry);
   }
 
-  async findAll(filters: AuditLogFilters): Promise<AuditLog[]> {
+  private toResponse(log: AuditLog): AuditLogResponse {
+    return {
+      id: log.id,
+      action: log.action,
+      entityType: log.entityType,
+      entityId: log.entityId,
+      actor: log.actor,
+      performedBy: log.actor !== 'SYSTEM' ? log.actor : null,
+      timestamp: log.createdAt,
+      payload: log.payload,
+    };
+  }
+
+  async findAll(filters: AuditLogFilters): Promise<AuditLogResponse[]> {
     const qb = this.auditRepo
       .createQueryBuilder('a')
       .orderBy('a.created_at', 'DESC');
@@ -56,6 +80,7 @@ export class AuditLogService {
     if (filters.to)
       qb.andWhere('a.created_at <= :to', { to: new Date(filters.to) });
 
-    return qb.getMany();
+    const results = await qb.getMany();
+    return results.map((r) => this.toResponse(r));
   }
 }
