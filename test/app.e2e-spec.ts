@@ -1,4 +1,4 @@
-import { Test, TestingModule } from '@nestjs/testing';
+﻿import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { ClassSerializerInterceptor } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -77,7 +77,7 @@ describe('IssueFlow API (e2e)', () => {
     await app.close();
   });
 
-  // ── Auth ──────────────────────────────────────────────────────────────
+  // â”€â”€ Auth â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   describe('Auth', () => {
     it('POST /auth/login with valid credentials returns JWT', async () => {
       const res = await request(app.getHttpServer())
@@ -133,7 +133,7 @@ describe('IssueFlow API (e2e)', () => {
     });
   });
 
-  // ── Users ─────────────────────────────────────────────────────────────
+  // â”€â”€ Users â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   describe('Users', () => {
     it('POST /users creates user (public - no token needed)', async () => {
       const res = await request(app.getHttpServer())
@@ -182,7 +182,7 @@ describe('IssueFlow API (e2e)', () => {
     });
   });
 
-  // ── Projects ──────────────────────────────────────────────────────────
+  // â”€â”€ Projects â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   describe('Projects', () => {
     it('GET /projects excludes soft-deleted', async () => {
       const res = await request(app.getHttpServer())
@@ -227,7 +227,7 @@ describe('IssueFlow API (e2e)', () => {
     });
   });
 
-  // ── Tickets ───────────────────────────────────────────────────────────
+  // â”€â”€ Tickets â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   describe('Tickets', () => {
     it('POST /tickets includes isOverdue in response', async () => {
       const res = await request(app.getHttpServer())
@@ -238,7 +238,7 @@ describe('IssueFlow API (e2e)', () => {
       expect(res.body.isOverdue).toBe(false);
     });
 
-    it('PATCH /tickets/:id enforces forward-only transitions (backward → 400)', async () => {
+    it('PATCH /tickets/:id enforces forward-only transitions (backward â†’ 400)', async () => {
       // First advance to IN_PROGRESS
       await request(app.getHttpServer())
         .patch(`/tickets/${ticketId}`)
@@ -306,7 +306,7 @@ describe('IssueFlow API (e2e)', () => {
     });
   });
 
-  // ── Comments + @Mentions ──────────────────────────────────────────────
+  // â”€â”€ Comments + @Mentions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   describe('Comments + @Mentions', () => {
     it('POST /tickets/:id/comments creates comment with mentionedUsers', async () => {
       const res = await request(app.getHttpServer())
@@ -371,7 +371,7 @@ describe('IssueFlow API (e2e)', () => {
     });
   });
 
-  // ── Ticket Dependencies ───────────────────────────────────────────────
+  // â”€â”€ Ticket Dependencies â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   describe('Ticket Dependencies', () => {
     let blockerTicketId: string;
     let blockedTicketId: string;
@@ -406,7 +406,7 @@ describe('IssueFlow API (e2e)', () => {
       expect(Array.isArray(res.body)).toBe(true);
     });
 
-    it('DONE transition blocked by unresolved dependency → 400', async () => {
+    it('DONE transition blocked by unresolved dependency â†’ 400', async () => {
       // First advance ticket through states
       await request(app.getHttpServer())
         .patch(`/tickets/${blockedTicketId}`)
@@ -460,7 +460,7 @@ describe('IssueFlow API (e2e)', () => {
     });
   });
 
-  // ── Auto-Assignment ───────────────────────────────────────────────────
+  // â”€â”€ Auto-Assignment â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   describe('Auto-Assignment', () => {
     it('POST /tickets without assigneeId auto-assigns to least-loaded developer', async () => {
       const res = await request(app.getHttpServer())
@@ -472,7 +472,7 @@ describe('IssueFlow API (e2e)', () => {
     });
   });
 
-  // ── Audit Log ─────────────────────────────────────────────────────────
+  // â”€â”€ Audit Log â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   describe('Audit Log', () => {
     it('GET /audit-logs returns entries in descending order', async () => {
       const res = await request(app.getHttpServer())
@@ -508,7 +508,7 @@ describe('IssueFlow API (e2e)', () => {
     });
   });
 
-  // ── CSV Import ────────────────────────────────────────────────────────
+  // â”€â”€ CSV Import â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   describe('CSV Import', () => {
     it('POST /tickets/import returns { created, failed, errors }', async () => {
       const csvContent = `title,priority,type,status\n"Import Test","HIGH","BUG","TODO"\n"Bad ticket","INVALID","BUG","TODO"`;
@@ -526,7 +526,7 @@ describe('IssueFlow API (e2e)', () => {
     });
   });
 
-  // ── Workload ──────────────────────────────────────────────────────────
+  // â”€â”€ Workload â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   describe('Workload', () => {
     it('GET /projects/:id/workload returns sorted developer workload', async () => {
       const res = await request(app.getHttpServer())
@@ -541,7 +541,7 @@ describe('IssueFlow API (e2e)', () => {
     });
   });
 
-  // ── Error Handling ────────────────────────────────────────────────────
+  // â”€â”€ Error Handling â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   describe('Error Handling (AllExceptionsFilter)', () => {
     it('404 response is structured with no stack trace', async () => {
       const res = await request(app.getHttpServer())

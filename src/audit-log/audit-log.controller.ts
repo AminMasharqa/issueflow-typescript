@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from '@nestjs/common';
+﻿import { Controller, Get, Query } from '@nestjs/common';
 import { AuditLogService } from './audit-log.service';
 
 @Controller('audit-logs')
@@ -14,6 +14,13 @@ export class AuditLogController {
     @Query('from') from?: string,
     @Query('to') to?: string,
   ) {
-    return this.auditLogService.findAll({ actor, action, entityType, entityId, from, to });
+    return this.auditLogService.findAll({
+      actor,
+      action,
+      entityType,
+      entityId,
+      from,
+      to,
+    });
   }
 }

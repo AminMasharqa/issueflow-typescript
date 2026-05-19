@@ -1,4 +1,4 @@
-import { Test, TestingModule } from '@nestjs/testing';
+﻿import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { AuditLogService } from './audit-log.service';
 import { AuditLog } from '../entities/audit-log.entity';
@@ -31,10 +31,17 @@ describe('AuditLogService', () => {
       auditRepo.create.mockReturnValue(entry);
       auditRepo.save.mockResolvedValue(entry);
 
-      await service.log('admin', 'CREATE_USER', 'USER', 'user-1', { username: 'admin' });
+      await service.log('admin', 'CREATE_USER', 'USER', 'user-1', {
+        username: 'admin',
+      });
 
       expect(auditRepo.create).toHaveBeenCalledWith(
-        expect.objectContaining({ actor: 'admin', action: 'CREATE_USER', entityType: 'USER', entityId: 'user-1' })
+        expect.objectContaining({
+          actor: 'admin',
+          action: 'CREATE_USER',
+          entityType: 'USER',
+          entityId: 'user-1',
+        }),
       );
       expect(auditRepo.save).toHaveBeenCalledWith(entry);
     });
@@ -44,10 +51,12 @@ describe('AuditLogService', () => {
       auditRepo.create.mockReturnValue(entry);
       auditRepo.save.mockResolvedValue(entry);
 
-      await service.log('SYSTEM', 'AUTO_ASSIGN', 'TICKET', 'ticket-1', { assigneeId: 'dev-1' });
+      await service.log('SYSTEM', 'AUTO_ASSIGN', 'TICKET', 'ticket-1', {
+        assigneeId: 'dev-1',
+      });
 
       expect(auditRepo.create).toHaveBeenCalledWith(
-        expect.objectContaining({ actor: 'SYSTEM', action: 'AUTO_ASSIGN' })
+        expect.objectContaining({ actor: 'SYSTEM', action: 'AUTO_ASSIGN' }),
       );
     });
 
@@ -70,11 +79,15 @@ describe('AuditLogService', () => {
 
       await service.findAll({ actor: 'admin' });
 
-      expect(andWhereMock).toHaveBeenCalledWith('a.actor = :actor', { actor: 'admin' });
+      expect(andWhereMock).toHaveBeenCalledWith('a.actor = :actor', {
+        actor: 'admin',
+      });
     });
 
     it('returns all when no filters given', async () => {
-      const getManyMock = jest.fn().mockResolvedValue([{ id: '1' }, { id: '2' }]);
+      const getManyMock = jest
+        .fn()
+        .mockResolvedValue([{ id: '1' }, { id: '2' }]);
       auditRepo.createQueryBuilder.mockReturnValue({
         orderBy: jest.fn().mockReturnThis(),
         andWhere: jest.fn().mockReturnThis(),

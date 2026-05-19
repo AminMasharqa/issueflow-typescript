@@ -1,4 +1,4 @@
-import {
+﻿import {
   Body,
   Controller,
   Delete,
@@ -6,7 +6,6 @@ import {
   Param,
   Patch,
   Post,
-  Query,
 } from '@nestjs/common';
 import { ProjectsService } from './projects.service';
 import { CreateProjectDto } from './dto/create-project.dto';
@@ -72,9 +71,12 @@ export class ProjectsController {
 
   @Get(':projectId/workload')
   async getWorkload(@Param('projectId') projectId: string) {
-    const rows: Array<{ userId: string; username: string; openTicketCount: string }> =
-      await this.ticketsRepo.query(
-        `SELECT u.id as "userId", u.username, COUNT(t.id)::int as "openTicketCount"
+    const rows: Array<{
+      userId: string;
+      username: string;
+      openTicketCount: string;
+    }> = await this.ticketsRepo.query(
+      `SELECT u.id as "userId", u.username, COUNT(t.id)::int as "openTicketCount"
          FROM users u
          LEFT JOIN tickets t ON t.assignee_id = u.id
            AND t.project_id = $1
@@ -83,8 +85,8 @@ export class ProjectsController {
          WHERE u.role = 'DEVELOPER'
          GROUP BY u.id, u.username
          ORDER BY "openTicketCount" ASC`,
-        [projectId],
-      );
+      [projectId],
+    );
     return rows.map((r) => ({
       userId: r.userId,
       username: r.username,

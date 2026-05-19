@@ -1,4 +1,4 @@
-import {
+﻿import {
   BadRequestException,
   Controller,
   Delete,
@@ -29,11 +29,19 @@ export class AttachmentsController {
       }),
       limits: { fileSize: 10 * 1024 * 1024 },
       fileFilter: (_req, file, cb) => {
-        const allowed = ['image/png', 'image/jpeg', 'application/pdf', 'text/plain'];
+        const allowed = [
+          'image/png',
+          'image/jpeg',
+          'application/pdf',
+          'text/plain',
+        ];
         if (allowed.includes(file.mimetype)) {
           cb(null, true);
         } else {
-          cb(new BadRequestException(`Unsupported MIME type: ${file.mimetype}`), false);
+          cb(
+            new BadRequestException(`Unsupported MIME type: ${file.mimetype}`),
+            false,
+          );
         }
       },
     }),

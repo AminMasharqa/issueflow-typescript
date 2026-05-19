@@ -1,14 +1,11 @@
-import {
+﻿import {
   IsDateString,
   IsEnum,
   IsOptional,
   IsString,
   IsUUID,
 } from 'class-validator';
-import {
-  TicketPriority,
-  TicketStatus,
-} from '../../entities/ticket.entity';
+import { TicketPriority, TicketStatus } from '../../entities/ticket.entity';
 
 export class UpdateTicketDto {
   @IsOptional()

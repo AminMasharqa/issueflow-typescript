@@ -1,7 +1,12 @@
-import { Test, TestingModule } from '@nestjs/testing';
+﻿import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { EscalationService } from './escalation.service';
-import { Ticket, TicketPriority, TicketStatus, TicketType } from '../entities/ticket.entity';
+import {
+  Ticket,
+  TicketPriority,
+  TicketStatus,
+  TicketType,
+} from '../entities/ticket.entity';
 import { AuditLogService } from '../audit-log/audit-log.service';
 
 const makeTicket = (overrides: Partial<Ticket> = {}): Ticket => ({
@@ -50,7 +55,7 @@ describe('EscalationService', () => {
     auditLogService = mockAuditLog;
   });
 
-  it('promotes LOW → MEDIUM for overdue ticket', async () => {
+  it('promotes LOW â†’ MEDIUM for overdue ticket', async () => {
     const ticket = makeTicket({ priority: TicketPriority.LOW });
     ticketsRepo.find.mockResolvedValue([ticket]);
     ticketsRepo.save.mockImplementation(async (t: any) => t);
@@ -59,12 +64,18 @@ describe('EscalationService', () => {
 
     expect(ticket.priority).toBe(TicketPriority.MEDIUM);
     expect(auditLogService.log).toHaveBeenCalledWith(
-      'SYSTEM', 'ESCALATE_PRIORITY', 'TICKET', 'ticket-1',
-      expect.objectContaining({ oldPriority: TicketPriority.LOW, newPriority: TicketPriority.MEDIUM })
+      'SYSTEM',
+      'ESCALATE_PRIORITY',
+      'TICKET',
+      'ticket-1',
+      expect.objectContaining({
+        oldPriority: TicketPriority.LOW,
+        newPriority: TicketPriority.MEDIUM,
+      }),
     );
   });
 
-  it('promotes MEDIUM → HIGH', async () => {
+  it('promotes MEDIUM â†’ HIGH', async () => {
     const ticket = makeTicket({ priority: TicketPriority.MEDIUM });
     ticketsRepo.find.mockResolvedValue([ticket]);
     ticketsRepo.save.mockImplementation(async (t: any) => t);
@@ -73,7 +84,7 @@ describe('EscalationService', () => {
     expect(ticket.priority).toBe(TicketPriority.HIGH);
   });
 
-  it('promotes HIGH → CRITICAL and sets isOverdue', async () => {
+  it('promotes HIGH â†’ CRITICAL and sets isOverdue', async () => {
     const ticket = makeTicket({ priority: TicketPriority.HIGH });
     ticketsRepo.find.mockResolvedValue([ticket]);
     ticketsRepo.save.mockImplementation(async (t: any) => t);
@@ -84,7 +95,10 @@ describe('EscalationService', () => {
   });
 
   it('CRITICAL ticket: only sets isOverdue, does NOT change priority', async () => {
-    const ticket = makeTicket({ priority: TicketPriority.CRITICAL, isOverdue: false });
+    const ticket = makeTicket({
+      priority: TicketPriority.CRITICAL,
+      isOverdue: false,
+    });
     ticketsRepo.find.mockResolvedValue([ticket]);
     ticketsRepo.save.mockImplementation(async (t: any) => t);
 
@@ -94,7 +108,10 @@ describe('EscalationService', () => {
   });
 
   it('is idempotent: CRITICAL ticket already overdue is not saved again', async () => {
-    const ticket = makeTicket({ priority: TicketPriority.CRITICAL, isOverdue: true });
+    const ticket = makeTicket({
+      priority: TicketPriority.CRITICAL,
+      isOverdue: true,
+    });
     ticketsRepo.find.mockResolvedValue([ticket]);
 
     await service.escalateOverdueTickets();

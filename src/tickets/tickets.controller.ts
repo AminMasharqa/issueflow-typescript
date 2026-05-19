@@ -1,4 +1,4 @@
-import {
+﻿import {
   Body,
   Controller,
   Delete,
@@ -36,16 +36,10 @@ export class TicketsController {
 
   // Static routes BEFORE /:id
   @Get('export')
-  async exportCsv(
-    @Query('projectId') projectId: string,
-    @Res() res: Response,
-  ) {
+  async exportCsv(@Query('projectId') projectId: string, @Res() res: Response) {
     const csv = await this.ticketsService.exportCsv(projectId);
     res.setHeader('Content-Type', 'text/csv');
-    res.setHeader(
-      'Content-Disposition',
-      'attachment; filename="tickets.csv"',
-    );
+    res.setHeader('Content-Disposition', 'attachment; filename="tickets.csv"');
     res.send(csv);
   }
 

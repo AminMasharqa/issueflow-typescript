@@ -1,7 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+﻿import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { Project } from '../entities/project.entity';
@@ -17,14 +14,23 @@ export class ProjectsService {
     private readonly auditLogService: AuditLogService,
   ) {}
 
-  async create(dto: CreateProjectDto, actorUsername = 'SYSTEM'): Promise<Project> {
+  async create(
+    dto: CreateProjectDto,
+    actorUsername = 'SYSTEM',
+  ): Promise<Project> {
     const project = this.projectsRepository.create({
       name: dto.name,
       description: dto.description,
       ownerId: dto.ownerId,
     });
     const saved = await this.projectsRepository.save(project);
-    await this.auditLogService.log(actorUsername, 'CREATE_PROJECT', 'PROJECT', saved.id, { name: saved.name });
+    await this.auditLogService.log(
+      actorUsername,
+      'CREATE_PROJECT',
+      'PROJECT',
+      saved.id,
+      { name: saved.name },
+    );
     return saved;
   }
 
@@ -40,12 +46,22 @@ export class ProjectsService {
     return project;
   }
 
-  async update(id: string, dto: UpdateProjectDto, actorUsername = 'SYSTEM'): Promise<Project> {
+  async update(
+    id: string,
+    dto: UpdateProjectDto,
+    actorUsername = 'SYSTEM',
+  ): Promise<Project> {
     const project = await this.findOne(id);
     if (dto.name !== undefined) project.name = dto.name;
     if (dto.description !== undefined) project.description = dto.description;
     const saved = await this.projectsRepository.save(project);
-    await this.auditLogService.log(actorUsername, 'UPDATE_PROJECT', 'PROJECT', id, dto as object);
+    await this.auditLogService.log(
+      actorUsername,
+      'UPDATE_PROJECT',
+      'PROJECT',
+      id,
+      dto as object,
+    );
     return saved;
   }
 
@@ -53,7 +69,13 @@ export class ProjectsService {
     const project = await this.findOne(id);
     project.deletedAt = new Date();
     await this.projectsRepository.save(project);
-    await this.auditLogService.log(actorUsername, 'DELETE_PROJECT', 'PROJECT', id, {});
+    await this.auditLogService.log(
+      actorUsername,
+      'DELETE_PROJECT',
+      'PROJECT',
+      id,
+      {},
+    );
   }
 
   findDeleted(): Promise<Project[]> {
@@ -68,10 +90,17 @@ export class ProjectsService {
       .createQueryBuilder('p')
       .where('p.id = :id AND p.deleted_at IS NOT NULL', { id })
       .getOne();
-    if (!project) throw new NotFoundException(`Deleted project ${id} not found`);
+    if (!project)
+      throw new NotFoundException(`Deleted project ${id} not found`);
     project.deletedAt = null;
     const saved = await this.projectsRepository.save(project);
-    await this.auditLogService.log(actorUsername, 'RESTORE_PROJECT', 'PROJECT', id, {});
+    await this.auditLogService.log(
+      actorUsername,
+      'RESTORE_PROJECT',
+      'PROJECT',
+      id,
+      {},
+    );
     return saved;
   }
 }
