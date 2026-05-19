@@ -14,3 +14,11 @@ services:
       - target: 5432
         published: 5432
         protocol: tcp
+
+  redis:
+    image: redis:7-alpine
+    restart: always
+    ports:
+      - target: 6379
+        published: 6379
+        protocol: tcp

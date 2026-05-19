@@ -2,10 +2,11 @@
 import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
+import Redis from 'ioredis';
 import { UsersModule } from '../users/users.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
-import { JwtDenyListService } from './jwt-deny-list.service';
+import { JwtDenyListService, REDIS_CLIENT } from './jwt-deny-list.service';
 import { JwtStrategy } from './jwt.strategy';
 
 @Module({
@@ -23,7 +24,22 @@ import { JwtStrategy } from './jwt.strategy';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, JwtDenyListService],
+  providers: [
+    {
+      provide: REDIS_CLIENT,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService): Redis => {
+        const url = config.get<string>('REDIS_URL', 'redis://localhost:6379');
+        return new Redis(url, {
+          lazyConnect: false,
+          maxRetriesPerRequest: 3,
+        });
+      },
+    },
+    AuthService,
+    JwtStrategy,
+    JwtDenyListService,
+  ],
   exports: [AuthService, JwtDenyListService],
 })
 export class AuthModule {}

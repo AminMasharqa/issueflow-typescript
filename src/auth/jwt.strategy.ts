@@ -16,13 +16,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
       secretOrKey: config.get<string>('JWT_SECRET', 'secret'),
-      passReqToCallback: true,
     });
   }
 
-  async validate(req: any, payload: any) {
-    const token = ExtractJwt.fromAuthHeaderAsBearerToken()(req);
-    if (token && (await this.denyList.isDenied(token))) {
+  async validate(payload: any) {
+    if (payload.jti && (await this.denyList.isDenied(payload.jti))) {
       throw new UnauthorizedException('Token has been invalidated');
     }
     const user = await this.usersService.findOne(payload.sub);
