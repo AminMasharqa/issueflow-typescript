@@ -45,7 +45,7 @@ export class CommentsController {
     @Body() dto: UpdateCommentDto,
     @CurrentUser() user: User,
   ) {
-    return this.commentsService.update(commentId, dto, user.id, user.username);
+    return this.commentsService.update(commentId, dto, user.username);
   }
 
   @Delete('tickets/:ticketId/comments/:commentId')

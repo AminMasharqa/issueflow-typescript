@@ -37,14 +37,4 @@ export class Comment {
 
   @UpdateDateColumn({ name: 'updated_at' })
   updatedAt: Date;
-
-  @Column({ name: 'locked_by', nullable: true })
-  lockedBy: string | null;
-
-  @ManyToOne(() => User, { nullable: true })
-  @JoinColumn({ name: 'locked_by' })
-  locker: User;
-
-  @Column({ name: 'lock_expires_at', type: 'timestamptz', nullable: true })
-  lockExpiresAt: Date | null;
 }

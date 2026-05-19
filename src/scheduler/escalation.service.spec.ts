@@ -9,26 +9,24 @@ import {
 } from '../entities/ticket.entity';
 import { AuditLogService } from '../audit-log/audit-log.service';
 
-const makeTicket = (overrides: Partial<Ticket> = {}): Ticket => ({
-  id: 'ticket-1',
-  title: 'Test',
-  description: null,
-  status: TicketStatus.IN_PROGRESS,
-  priority: TicketPriority.LOW,
-  type: TicketType.BUG,
-  projectId: 'project-1',
-  assigneeId: null,
-  dueDate: new Date('2020-01-01'),
-  isOverdue: false,
-  deletedAt: null,
-  createdAt: new Date(),
-  lockedBy: null,
-  lockExpiresAt: null,
-  project: null,
-  assignee: null,
-  locker: null,
-  ...overrides,
-});
+const makeTicket = (overrides: Partial<Ticket> = {}): Ticket =>
+  ({
+    id: 'ticket-1',
+    title: 'Test',
+    description: null,
+    status: TicketStatus.IN_PROGRESS,
+    priority: TicketPriority.LOW,
+    type: TicketType.BUG,
+    projectId: 'project-1',
+    assigneeId: null,
+    dueDate: new Date('2020-01-01'),
+    isOverdue: false,
+    deletedAt: null,
+    createdAt: new Date(),
+    project: null,
+    assignee: null,
+    ...overrides,
+  }) as Ticket;
 
 describe('EscalationService', () => {
   let service: EscalationService;
