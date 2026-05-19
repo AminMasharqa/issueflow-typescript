@@ -10,6 +10,10 @@ import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { ProjectsModule } from './projects/projects.module';
 import { TicketsModule } from './tickets/tickets.module';
+import { CommentsModule } from './comments/comments.module';
+import { AuditLogModule } from './audit-log/audit-log.module';
+import { DependenciesModule } from './dependencies/dependencies.module';
+import { AttachmentsModule } from './attachments/attachments.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 
@@ -22,6 +26,10 @@ import { RolesGuard } from './common/guards/roles.guard';
     AuthModule,
     ProjectsModule,
     TicketsModule,
+    CommentsModule,
+    AuditLogModule,
+    DependenciesModule,
+    AttachmentsModule,
   ],
   controllers: [AppController],
   providers: [

@@ -7,7 +7,6 @@ import {
   Patch,
   Post,
   Query,
-  Req,
   Res,
   UploadedFile,
   UseInterceptors,
@@ -18,15 +17,16 @@ import { TicketsService } from './tickets.service';
 import { CreateTicketDto } from './dto/create-ticket.dto';
 import { UpdateTicketDto } from './dto/update-ticket.dto';
 import { Roles } from '../common/decorators/roles.decorator';
-import { UserRole } from '../entities/user.entity';
+import { UserRole, User } from '../entities/user.entity';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 
 @Controller('tickets')
 export class TicketsController {
   constructor(private readonly ticketsService: TicketsService) {}
 
   @Post()
-  create(@Body() dto: CreateTicketDto, @Req() req: any) {
-    return this.ticketsService.create(dto, req.user.id);
+  create(@Body() dto: CreateTicketDto, @CurrentUser() user: User) {
+    return this.ticketsService.create(dto, user.username);
   }
 
   @Get()
@@ -60,8 +60,9 @@ export class TicketsController {
   importCsv(
     @UploadedFile() file: Express.Multer.File,
     @Body('projectId') projectId: string,
+    @CurrentUser() user: User,
   ) {
-    return this.ticketsService.importCsv(file.buffer, projectId);
+    return this.ticketsService.importCsv(file.buffer, projectId, user.username);
   }
 
   @Get(':id')
@@ -70,18 +71,22 @@ export class TicketsController {
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() dto: UpdateTicketDto, @Req() req: any) {
-    return this.ticketsService.update(id, dto, req.user.id);
+  update(
+    @Param('id') id: string,
+    @Body() dto: UpdateTicketDto,
+    @CurrentUser() user: User,
+  ) {
+    return this.ticketsService.update(id, dto, user.id, user.username);
   }
 
   @Delete(':id')
-  softDelete(@Param('id') id: string) {
-    return this.ticketsService.softDelete(id);
+  softDelete(@Param('id') id: string, @CurrentUser() user: User) {
+    return this.ticketsService.softDelete(id, user.username);
   }
 
   @Roles(UserRole.ADMIN)
   @Post(':id/restore')
-  restore(@Param('id') id: string) {
-    return this.ticketsService.restore(id);
+  restore(@Param('id') id: string, @CurrentUser() user: User) {
+    return this.ticketsService.restore(id, user.username);
   }
 }

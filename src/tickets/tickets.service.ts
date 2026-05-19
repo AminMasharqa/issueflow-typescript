@@ -14,6 +14,7 @@ import {
   TicketStatus,
 } from '../entities/ticket.entity';
 import { TicketDependency } from '../entities/ticket-dependency.entity';
+import { AuditLogService } from '../audit-log/audit-log.service';
 import { CreateTicketDto } from './dto/create-ticket.dto';
 import { UpdateTicketDto } from './dto/update-ticket.dto';
 
@@ -24,12 +25,6 @@ const STATUS_ORDER: Record<TicketStatus, number> = {
   [TicketStatus.DONE]: 3,
 };
 
-const PRIORITY_UP: Partial<Record<TicketPriority, TicketPriority>> = {
-  [TicketPriority.LOW]: TicketPriority.MEDIUM,
-  [TicketPriority.MEDIUM]: TicketPriority.HIGH,
-  [TicketPriority.HIGH]: TicketPriority.CRITICAL,
-};
-
 @Injectable()
 export class TicketsService {
   constructor(
@@ -37,9 +32,10 @@ export class TicketsService {
     private readonly ticketsRepo: Repository<Ticket>,
     @InjectRepository(TicketDependency)
     private readonly depsRepo: Repository<TicketDependency>,
+    private readonly auditLogService: AuditLogService,
   ) {}
 
-  async create(dto: CreateTicketDto, actorId: string): Promise<Ticket> {
+  async create(dto: CreateTicketDto, actorUsername = 'SYSTEM'): Promise<Ticket> {
     const ticket = this.ticketsRepo.create({
       title: dto.title,
       description: dto.description,
@@ -52,10 +48,22 @@ export class TicketsService {
     });
 
     if (!ticket.assigneeId) {
-      ticket.assigneeId = await this.autoAssign(dto.projectId) ?? null;
+      const assigneeId = await this.autoAssign(dto.projectId);
+      ticket.assigneeId = assigneeId ?? null;
+      if (assigneeId) {
+        // Log auto-assign after ticket is saved (done below)
+      }
     }
 
-    return this.ticketsRepo.save(ticket);
+    const saved = await this.ticketsRepo.save(ticket);
+
+    if (saved.assigneeId && !dto.assigneeId) {
+      await this.auditLogService.log('SYSTEM', 'AUTO_ASSIGN', 'TICKET', saved.id, { assigneeId: saved.assigneeId });
+    }
+
+    await this.auditLogService.log(actorUsername, 'CREATE_TICKET', 'TICKET', saved.id, { title: saved.title, projectId: saved.projectId });
+
+    return saved;
   }
 
   findByProject(projectId: string): Promise<Ticket[]> {
@@ -82,6 +90,7 @@ export class TicketsService {
     id: string,
     dto: UpdateTicketDto,
     actorId: string,
+    actorUsername = 'SYSTEM',
   ): Promise<Ticket> {
     const ticket = await this.findOne(id);
 
@@ -138,10 +147,12 @@ export class TicketsService {
 
       if (dto.priority !== undefined) {
         ticket.priority = dto.priority;
-        ticket.isOverdue = false; // reset escalation state
+        ticket.isOverdue = false;
       }
 
-      return await this.ticketsRepo.save(ticket);
+      const saved = await this.ticketsRepo.save(ticket);
+      await this.auditLogService.log(actorUsername, 'UPDATE_TICKET', 'TICKET', id, dto as object);
+      return saved;
     } finally {
       ticket.lockedBy = null;
       ticket.lockExpiresAt = null;
@@ -149,10 +160,11 @@ export class TicketsService {
     }
   }
 
-  async softDelete(id: string): Promise<void> {
+  async softDelete(id: string, actorUsername = 'SYSTEM'): Promise<void> {
     const ticket = await this.findOne(id);
     ticket.deletedAt = new Date();
     await this.ticketsRepo.save(ticket);
+    await this.auditLogService.log(actorUsername, 'DELETE_TICKET', 'TICKET', id, {});
   }
 
   findDeleted(projectId: string): Promise<Ticket[]> {
@@ -164,14 +176,16 @@ export class TicketsService {
       .getMany();
   }
 
-  async restore(id: string): Promise<Ticket> {
+  async restore(id: string, actorUsername = 'SYSTEM'): Promise<Ticket> {
     const ticket = await this.ticketsRepo
       .createQueryBuilder('t')
       .where('t.id = :id AND t.deleted_at IS NOT NULL', { id })
       .getOne();
     if (!ticket) throw new NotFoundException(`Deleted ticket ${id} not found`);
     ticket.deletedAt = null;
-    return this.ticketsRepo.save(ticket);
+    const saved = await this.ticketsRepo.save(ticket);
+    await this.auditLogService.log(actorUsername, 'RESTORE_TICKET', 'TICKET', id, {});
+    return saved;
   }
 
   async exportCsv(projectId: string): Promise<string> {
@@ -193,6 +207,7 @@ export class TicketsService {
   async importCsv(
     buffer: Buffer,
     projectId: string,
+    actorUsername = 'SYSTEM',
   ): Promise<{ created: number; failed: number; errors: string[] }> {
     const rows: any[] = parse(buffer, {
       columns: true,
@@ -218,7 +233,7 @@ export class TicketsService {
             assigneeId: row.assigneeId || undefined,
             dueDate: row.dueDate || undefined,
           },
-          'import',
+          actorUsername,
         );
         created++;
       } catch (e) {

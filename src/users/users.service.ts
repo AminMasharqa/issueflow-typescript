@@ -7,6 +7,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { User } from '../entities/user.entity';
+import { AuditLogService } from '../audit-log/audit-log.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 
@@ -15,6 +16,7 @@ export class UsersService {
   constructor(
     @InjectRepository(User)
     private readonly usersRepository: Repository<User>,
+    private readonly auditLogService: AuditLogService,
   ) {}
 
   async create(dto: CreateUserDto): Promise<User> {
@@ -34,7 +36,9 @@ export class UsersService {
       password: hashed,
       role: dto.role,
     });
-    return this.usersRepository.save(user);
+    const saved = await this.usersRepository.save(user);
+    await this.auditLogService.log(saved.username, 'CREATE_USER', 'USER', saved.id, { username: saved.username, role: saved.role });
+    return saved;
   }
 
   findAll(): Promise<User[]> {
@@ -51,15 +55,18 @@ export class UsersService {
     return this.usersRepository.findOne({ where: { username } });
   }
 
-  async update(id: string, dto: UpdateUserDto): Promise<User> {
+  async update(id: string, dto: UpdateUserDto, actorUsername = 'SYSTEM'): Promise<User> {
     const user = await this.findOne(id);
     if (dto.fullName !== undefined) user.fullName = dto.fullName;
     if (dto.role !== undefined) user.role = dto.role;
-    return this.usersRepository.save(user);
+    const saved = await this.usersRepository.save(user);
+    await this.auditLogService.log(actorUsername, 'UPDATE_USER', 'USER', id, dto as object);
+    return saved;
   }
 
-  async remove(id: string): Promise<void> {
+  async remove(id: string, actorUsername = 'SYSTEM'): Promise<void> {
     const user = await this.findOne(id);
+    await this.auditLogService.log(actorUsername, 'DELETE_USER', 'USER', id, { username: user.username });
     await this.usersRepository.remove(user);
   }
 }
