@@ -5,6 +5,7 @@ import { Reflector } from '@nestjs/core';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter';
+import { UsersService } from '../src/users/users.service';
 
 // Unique suffix per run to avoid DB conflicts on repeated runs
 const RUN_ID = Date.now().toString(36);
@@ -33,19 +34,25 @@ describe('IssueFlow API (e2e)', () => {
     app.useGlobalFilters(new AllExceptionsFilter());
     await app.init();
 
-    // Create admin user
-    const adminRes = await request(app.getHttpServer())
-      .post('/users')
-      .send({ username: ADMIN_USER, email: `${ADMIN_USER}@test.com`, fullName: 'E2E Admin', password: 'pass123', role: 'ADMIN' });
-    expect(adminRes.status).toBe(201);
-    adminId = adminRes.body.id;
+    // Seed users directly via service (POST /users endpoint has been removed)
+    const usersService = app.get(UsersService);
+    const adminUser = await usersService.create({
+      username: ADMIN_USER,
+      email: `${ADMIN_USER}@test.com`,
+      fullName: 'E2E Admin',
+      password: 'pass123',
+      role: 'ADMIN' as any,
+    });
+    adminId = adminUser.id;
 
-    // Create developer user
-    const devRes = await request(app.getHttpServer())
-      .post('/users')
-      .send({ username: DEV_USER, email: `${DEV_USER}@test.com`, fullName: 'E2E Dev', password: 'pass123', role: 'DEVELOPER' });
-    expect(devRes.status).toBe(201);
-    devId = devRes.body.id;
+    const devUser = await usersService.create({
+      username: DEV_USER,
+      email: `${DEV_USER}@test.com`,
+      fullName: 'E2E Dev',
+      password: 'pass123',
+      role: 'DEVELOPER' as any,
+    });
+    devId = devUser.id;
 
     // Login both
     const adminLogin = await request(app.getHttpServer())
@@ -109,11 +116,16 @@ describe('IssueFlow API (e2e)', () => {
     });
 
     it('POST /auth/logout invalidates token', async () => {
-      // Create a dedicated throwaway user so we don't invalidate adminToken or devToken
+      // Create a dedicated throwaway user via service so we don't invalidate adminToken or devToken
       const throwawayUser = `logout_test_${RUN_ID}`;
-      await request(app.getHttpServer())
-        .post('/users')
-        .send({ username: throwawayUser, email: `${throwawayUser}@test.com`, fullName: 'Throwaway', password: 'pass123', role: 'DEVELOPER' });
+      const usersService = app.get(UsersService);
+      await usersService.create({
+        username: throwawayUser,
+        email: `${throwawayUser}@test.com`,
+        fullName: 'Throwaway',
+        password: 'pass123',
+        role: 'DEVELOPER' as any,
+      });
 
       const loginRes = await request(app.getHttpServer())
         .post('/auth/login')
@@ -135,34 +147,12 @@ describe('IssueFlow API (e2e)', () => {
 
   // â”€â”€ Users â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   describe('Users', () => {
-    it('POST /users creates user (public - no token needed)', async () => {
+    it('POST /users is removed - returns 404', async () => {
       const res = await request(app.getHttpServer())
         .post('/users')
-        .send({ username: `newuser_${RUN_ID}`, email: `newuser_${RUN_ID}@test.com`, fullName: 'New User X', password: 'pass123', role: 'DEVELOPER' });
-      expect(res.status).toBe(201);
-      expect(res.body.username).toBe(`newuser_${RUN_ID}`);
-      expect(res.body.password).toBeUndefined();
-    });
-
-    it('POST /users with invalid role returns 400', async () => {
-      const res = await request(app.getHttpServer())
-        .post('/users')
-        .send({ username: `baduser_${RUN_ID}`, email: `bad_${RUN_ID}@test.com`, fullName: 'Bad', password: 'pass123', role: 'SUPERUSER' });
-      expect(res.status).toBe(400);
-    });
-
-    it('POST /users with duplicate username returns 409', async () => {
-      const res = await request(app.getHttpServer())
-        .post('/users')
-        .send({ username: ADMIN_USER, email: `other_${RUN_ID}@test.com`, fullName: 'Dup', password: 'pass123', role: 'ADMIN' });
-      expect(res.status).toBe(409);
-    });
-
-    it('POST /users with duplicate email returns 409', async () => {
-      const res = await request(app.getHttpServer())
-        .post('/users')
-        .send({ username: `unique_${RUN_ID}`, email: `${ADMIN_USER}@test.com`, fullName: 'Dup', password: 'pass123', role: 'ADMIN' });
-      expect(res.status).toBe(409);
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ username: 'anyone', email: 'anyone@test.com', fullName: 'Anyone', password: 'pass123', role: 'DEVELOPER' });
+      expect(res.status).toBe(404);
     });
 
     it('GET /users returns array without passwords', async () => {
