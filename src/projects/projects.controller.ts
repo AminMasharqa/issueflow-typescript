@@ -67,6 +67,7 @@ export class ProjectsController {
 
   @Roles(UserRole.ADMIN)
   @Post(':id/restore')
+  @HttpCode(200)
   restore(@Param('id') id: string, @CurrentUser() user: User) {
     return this.projectsService.restore(id, user.username);
   }

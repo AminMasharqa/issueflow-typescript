@@ -24,7 +24,7 @@ export class Attachment {
   filename: string;
 
   @Column({ name: 'mime_type' })
-  mimeType: string;
+  contentType: string;
 
   @Column({ name: 'size_bytes', type: 'bigint' })
   sizeBytes: number;

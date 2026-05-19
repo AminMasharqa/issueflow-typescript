@@ -41,7 +41,7 @@ export class AttachmentsService {
     const attachment = this.attachmentsRepo.create({
       ticketId,
       filename: file.originalname,
-      mimeType: file.mimetype,
+      contentType: file.mimetype,
       sizeBytes: file.size,
       storagePath: file.path,
     });

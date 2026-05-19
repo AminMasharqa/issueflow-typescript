@@ -34,6 +34,18 @@ export class UsersController {
     return this.usersService.findOne(id);
   }
 
+  // README-required route: POST /users/update/:userId
+  @Post('update/:userId')
+  @HttpCode(200)
+  updateByPost(
+    @Param('userId') id: string,
+    @Body() dto: UpdateUserDto,
+    @CurrentUser() user: User,
+  ) {
+    return this.usersService.update(id, dto, user.username);
+  }
+
+  // RESTful convention: PATCH /users/:id
   @Patch(':id')
   update(
     @Param('id') id: string,

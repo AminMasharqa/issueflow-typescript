@@ -3,7 +3,22 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Mention } from '../entities/mention.entity';
 import { User } from '../entities/user.entity';
-import { Comment } from '../entities/comment.entity';
+
+export interface MentionedUser {
+  id: string;
+  username: string;
+  fullName: string;
+}
+
+export interface CommentWithMentions {
+  id: string;
+  ticketId: string;
+  authorId: string;
+  content: string;
+  createdAt: Date;
+  updatedAt: Date;
+  mentionedUsers: MentionedUser[];
+}
 
 @Injectable()
 export class MentionsService {
@@ -80,7 +95,7 @@ export class MentionsService {
     userId: string,
     page: number,
     pageSize: number,
-  ): Promise<{ data: Comment[]; total: number; page: number }> {
+  ): Promise<{ data: CommentWithMentions[]; total: number; page: number }> {
     const offset = (page - 1) * pageSize;
     const [mentions, total] = await this.mentionsRepo
       .createQueryBuilder('m')
@@ -90,6 +105,29 @@ export class MentionsService {
       .skip(offset)
       .take(pageSize)
       .getManyAndCount();
-    return { data: mentions.map((m) => m.comment), total, page };
+
+    const data: CommentWithMentions[] = await Promise.all(
+      mentions.map(async (m) => {
+        const commentMentions = await this.mentionsRepo.find({
+          where: { commentId: m.comment.id },
+          relations: ['user'],
+        });
+        return {
+          id: m.comment.id,
+          ticketId: m.comment.ticketId,
+          authorId: m.comment.authorId,
+          content: m.comment.content,
+          createdAt: m.comment.createdAt,
+          updatedAt: m.comment.updatedAt,
+          mentionedUsers: commentMentions.map((cm) => ({
+            id: cm.user.id,
+            username: cm.user.username,
+            fullName: cm.user.fullName,
+          })),
+        };
+      }),
+    );
+
+    return { data, total, page };
   }
 }

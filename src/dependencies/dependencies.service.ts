@@ -7,9 +7,15 @@
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { TicketDependency } from '../entities/ticket-dependency.entity';
-import { Ticket } from '../entities/ticket.entity';
+import { Ticket, TicketStatus } from '../entities/ticket.entity';
 import { AuditLogService } from '../audit-log/audit-log.service';
 import { AddDependencyDto } from './dto/add-dependency.dto';
+
+export interface BlockerInfo {
+  id: string;
+  title: string;
+  status: TicketStatus;
+}
 
 @Injectable()
 export class DependenciesService {
@@ -66,11 +72,16 @@ export class DependenciesService {
     return saved;
   }
 
-  async getDependencies(ticketId: string): Promise<TicketDependency[]> {
-    return this.depsRepo.find({
+  async getDependencies(ticketId: string): Promise<BlockerInfo[]> {
+    const deps = await this.depsRepo.find({
       where: { ticketId },
       relations: ['blockedBy'],
     });
+    return deps.map((d) => ({
+      id: d.blockedBy.id,
+      title: d.blockedBy.title,
+      status: d.blockedBy.status,
+    }));
   }
 
   async removeDependency(

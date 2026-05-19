@@ -32,7 +32,7 @@ export class DependenciesController {
   }
 
   @Delete(':blockerId')
-  @HttpCode(204)
+  @HttpCode(200)
   removeDependency(
     @Param('ticketId') ticketId: string,
     @Param('blockerId') blockerId: string,
