@@ -1,8 +1,17 @@
-import { Test, TestingModule } from '@nestjs/testing';
+﻿import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { TicketsService } from './tickets.service';
-import { Ticket, TicketPriority, TicketStatus, TicketType } from '../entities/ticket.entity';
+import {
+  Ticket,
+  TicketPriority,
+  TicketStatus,
+  TicketType,
+} from '../entities/ticket.entity';
 import { TicketDependency } from '../entities/ticket-dependency.entity';
 import { AuditLogService } from '../audit-log/audit-log.service';
 
@@ -50,7 +59,10 @@ describe('TicketsService', () => {
       providers: [
         TicketsService,
         { provide: getRepositoryToken(Ticket), useValue: mockTicketsRepo },
-        { provide: getRepositoryToken(TicketDependency), useValue: mockDepsRepo },
+        {
+          provide: getRepositoryToken(TicketDependency),
+          useValue: mockDepsRepo,
+        },
         { provide: AuditLogService, useValue: mockAuditLog },
       ],
     }).compile();
@@ -63,7 +75,12 @@ describe('TicketsService', () => {
 
   describe('create', () => {
     it('creates a ticket and logs audit', async () => {
-      const dto = { title: 'T1', priority: TicketPriority.HIGH, type: TicketType.BUG, projectId: 'p1' };
+      const dto = {
+        title: 'T1',
+        priority: TicketPriority.HIGH,
+        type: TicketType.BUG,
+        projectId: 'p1',
+      };
       const ticket = makeTicket({ id: 'new-id', assigneeId: 'dev-1' });
       ticketsRepo.create.mockReturnValue(ticket);
       ticketsRepo.save.mockResolvedValue({ ...ticket, id: 'new-id' });
@@ -73,15 +90,28 @@ describe('TicketsService', () => {
 
       expect(result.id).toBe('new-id');
       expect(auditLogService.log).toHaveBeenCalledWith(
-        'SYSTEM', 'AUTO_ASSIGN', 'TICKET', 'new-id', expect.any(Object)
+        'SYSTEM',
+        'AUTO_ASSIGN',
+        'TICKET',
+        'new-id',
+        expect.any(Object),
       );
       expect(auditLogService.log).toHaveBeenCalledWith(
-        'admin', 'CREATE_TICKET', 'TICKET', 'new-id', expect.any(Object)
+        'admin',
+        'CREATE_TICKET',
+        'TICKET',
+        'new-id',
+        expect.any(Object),
       );
     });
 
     it('assigns null when no developers exist', async () => {
-      const dto = { title: 'T1', priority: TicketPriority.HIGH, type: TicketType.BUG, projectId: 'p1' };
+      const dto = {
+        title: 'T1',
+        priority: TicketPriority.HIGH,
+        type: TicketType.BUG,
+        projectId: 'p1',
+      };
       const ticket = makeTicket({ assigneeId: null });
       ticketsRepo.create.mockReturnValue(ticket);
       ticketsRepo.save.mockResolvedValue({ ...ticket, id: 'new-id' });
@@ -99,17 +129,30 @@ describe('TicketsService', () => {
       ticketsRepo.save.mockImplementation(async (t: any) => t);
       depsRepo.find.mockResolvedValue([]);
 
-      const result = await service.update('ticket-1', { status: TicketStatus.IN_PROGRESS }, 'user-1', 'admin');
+      const result = await service.update(
+        'ticket-1',
+        { status: TicketStatus.IN_PROGRESS },
+        'user-1',
+        'admin',
+      );
       expect(result.status).toBe(TicketStatus.IN_PROGRESS);
     });
 
     it('rejects backward status transitions with 400', async () => {
-      const ticket = makeTicket({ status: TicketStatus.IN_REVIEW, lockedBy: null });
+      const ticket = makeTicket({
+        status: TicketStatus.IN_REVIEW,
+        lockedBy: null,
+      });
       ticketsRepo.findOne.mockResolvedValue(ticket);
       ticketsRepo.save.mockImplementation(async (t: any) => t);
 
       await expect(
-        service.update('ticket-1', { status: TicketStatus.TODO }, 'user-1', 'admin')
+        service.update(
+          'ticket-1',
+          { status: TicketStatus.TODO },
+          'user-1',
+          'admin',
+        ),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -118,7 +161,7 @@ describe('TicketsService', () => {
       ticketsRepo.findOne.mockResolvedValue(ticket);
 
       await expect(
-        service.update('ticket-1', { title: 'New Title' }, 'user-1', 'admin')
+        service.update('ticket-1', { title: 'New Title' }, 'user-1', 'admin'),
       ).rejects.toThrow(ConflictException);
     });
   });
@@ -132,7 +175,12 @@ describe('TicketsService', () => {
       ticketsRepo.findOne.mockResolvedValue(ticket);
 
       await expect(
-        service.update('ticket-1', { title: 'Update' }, 'current-user', 'admin')
+        service.update(
+          'ticket-1',
+          { title: 'Update' },
+          'current-user',
+          'admin',
+        ),
       ).rejects.toThrow(ConflictException);
     });
 
@@ -145,7 +193,12 @@ describe('TicketsService', () => {
       ticketsRepo.save.mockImplementation(async (t: any) => t);
       depsRepo.find.mockResolvedValue([]);
 
-      const result = await service.update('ticket-1', { title: 'Updated' }, 'user-1', 'admin');
+      const result = await service.update(
+        'ticket-1',
+        { title: 'Updated' },
+        'user-1',
+        'admin',
+      );
       expect(result.title).toBe('Updated');
     });
 
@@ -158,34 +211,58 @@ describe('TicketsService', () => {
       ticketsRepo.save.mockImplementation(async (t: any) => t);
       depsRepo.find.mockResolvedValue([]);
 
-      const result = await service.update('ticket-1', { title: 'OK' }, 'user-1', 'admin');
+      const result = await service.update(
+        'ticket-1',
+        { title: 'OK' },
+        'user-1',
+        'admin',
+      );
       expect(result.title).toBe('OK');
     });
   });
 
   describe('update - DONE blocked by unresolved dependency', () => {
     it('throws 400 when transitioning to DONE with unresolved blockers', async () => {
-      const ticket = makeTicket({ status: TicketStatus.IN_REVIEW, lockedBy: null });
+      const ticket = makeTicket({
+        status: TicketStatus.IN_REVIEW,
+        lockedBy: null,
+      });
       ticketsRepo.findOne.mockResolvedValue(ticket);
       ticketsRepo.save.mockImplementation(async (t: any) => t);
       depsRepo.find.mockResolvedValue([
-        { blockedById: 'blocker-1', blockedBy: { status: TicketStatus.IN_PROGRESS } },
+        {
+          blockedById: 'blocker-1',
+          blockedBy: { status: TicketStatus.IN_PROGRESS },
+        },
       ]);
 
       await expect(
-        service.update('ticket-1', { status: TicketStatus.DONE }, 'user-1', 'admin')
+        service.update(
+          'ticket-1',
+          { status: TicketStatus.DONE },
+          'user-1',
+          'admin',
+        ),
       ).rejects.toThrow(BadRequestException);
     });
 
     it('allows DONE transition when all blockers are resolved', async () => {
-      const ticket = makeTicket({ status: TicketStatus.IN_REVIEW, lockedBy: null });
+      const ticket = makeTicket({
+        status: TicketStatus.IN_REVIEW,
+        lockedBy: null,
+      });
       ticketsRepo.findOne.mockResolvedValue(ticket);
       ticketsRepo.save.mockImplementation(async (t: any) => t);
       depsRepo.find.mockResolvedValue([
         { blockedById: 'blocker-1', blockedBy: { status: TicketStatus.DONE } },
       ]);
 
-      const result = await service.update('ticket-1', { status: TicketStatus.DONE }, 'user-1', 'admin');
+      const result = await service.update(
+        'ticket-1',
+        { status: TicketStatus.DONE },
+        'user-1',
+        'admin',
+      );
       expect(result.status).toBe(TicketStatus.DONE);
     });
   });
@@ -201,7 +278,7 @@ describe('TicketsService', () => {
         'ticket-1',
         { priority: TicketPriority.LOW },
         'user-1',
-        'admin'
+        'admin',
       );
       expect(result.isOverdue).toBe(false);
     });
@@ -210,7 +287,9 @@ describe('TicketsService', () => {
   describe('findOne', () => {
     it('throws 404 when ticket not found', async () => {
       ticketsRepo.findOne.mockResolvedValue(null);
-      await expect(service.findOne('nonexistent')).rejects.toThrow(NotFoundException);
+      await expect(service.findOne('nonexistent')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -223,7 +302,11 @@ describe('TicketsService', () => {
       await service.softDelete('ticket-1', 'admin');
       expect(ticket.deletedAt).not.toBeNull();
       expect(auditLogService.log).toHaveBeenCalledWith(
-        'admin', 'DELETE_TICKET', 'TICKET', 'ticket-1', expect.any(Object)
+        'admin',
+        'DELETE_TICKET',
+        'TICKET',
+        'ticket-1',
+        expect.any(Object),
       );
     });
   });

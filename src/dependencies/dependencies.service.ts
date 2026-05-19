@@ -1,4 +1,4 @@
-import {
+﻿import {
   BadRequestException,
   ConflictException,
   Injectable,
@@ -33,8 +33,11 @@ export class DependenciesService {
     const ticket = await this.ticketsRepo.findOne({ where: { id: ticketId } });
     if (!ticket) throw new NotFoundException(`Ticket ${ticketId} not found`);
 
-    const blocker = await this.ticketsRepo.findOne({ where: { id: dto.blockedBy } });
-    if (!blocker) throw new NotFoundException(`Ticket ${dto.blockedBy} not found`);
+    const blocker = await this.ticketsRepo.findOne({
+      where: { id: dto.blockedBy },
+    });
+    if (!blocker)
+      throw new NotFoundException(`Ticket ${dto.blockedBy} not found`);
 
     if (ticket.projectId !== blocker.projectId) {
       throw new BadRequestException(

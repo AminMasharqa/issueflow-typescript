@@ -1,4 +1,4 @@
-import {
+﻿import {
   ConflictException,
   Injectable,
   NotFoundException,
@@ -37,7 +37,13 @@ export class UsersService {
       role: dto.role,
     });
     const saved = await this.usersRepository.save(user);
-    await this.auditLogService.log(saved.username, 'CREATE_USER', 'USER', saved.id, { username: saved.username, role: saved.role });
+    await this.auditLogService.log(
+      saved.username,
+      'CREATE_USER',
+      'USER',
+      saved.id,
+      { username: saved.username, role: saved.role },
+    );
     return saved;
   }
 
@@ -55,18 +61,30 @@ export class UsersService {
     return this.usersRepository.findOne({ where: { username } });
   }
 
-  async update(id: string, dto: UpdateUserDto, actorUsername = 'SYSTEM'): Promise<User> {
+  async update(
+    id: string,
+    dto: UpdateUserDto,
+    actorUsername = 'SYSTEM',
+  ): Promise<User> {
     const user = await this.findOne(id);
     if (dto.fullName !== undefined) user.fullName = dto.fullName;
     if (dto.role !== undefined) user.role = dto.role;
     const saved = await this.usersRepository.save(user);
-    await this.auditLogService.log(actorUsername, 'UPDATE_USER', 'USER', id, dto as object);
+    await this.auditLogService.log(
+      actorUsername,
+      'UPDATE_USER',
+      'USER',
+      id,
+      dto as object,
+    );
     return saved;
   }
 
   async remove(id: string, actorUsername = 'SYSTEM'): Promise<void> {
     const user = await this.findOne(id);
-    await this.auditLogService.log(actorUsername, 'DELETE_USER', 'USER', id, { username: user.username });
+    await this.auditLogService.log(actorUsername, 'DELETE_USER', 'USER', id, {
+      username: user.username,
+    });
     await this.usersRepository.remove(user);
   }
 }

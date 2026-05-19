@@ -1,4 +1,4 @@
-import {
+﻿import {
   ArgumentsHost,
   Catch,
   ExceptionFilter,
@@ -32,7 +32,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
         const r = exResponse as Record<string, any>;
         message = Array.isArray(r.message)
           ? r.message.join('; ')
-          : r.message ?? message;
+          : (r.message ?? message);
         error = r.error ?? this.httpStatusToError(status);
         field = r.field;
       }

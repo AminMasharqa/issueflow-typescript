@@ -1,8 +1,12 @@
-import { Injectable, Logger } from '@nestjs/common';
+﻿import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, LessThan, Not, Repository } from 'typeorm';
-import { Ticket, TicketPriority, TicketStatus } from '../entities/ticket.entity';
+import {
+  Ticket,
+  TicketPriority,
+  TicketStatus,
+} from '../entities/ticket.entity';
 import { AuditLogService } from '../audit-log/audit-log.service';
 
 const PRIORITY_UP: Record<string, TicketPriority> = {

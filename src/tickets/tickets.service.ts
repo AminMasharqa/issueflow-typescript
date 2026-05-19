@@ -1,4 +1,4 @@
-import {
+﻿import {
   BadRequestException,
   ConflictException,
   Injectable,
@@ -8,11 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { stringify } from 'csv-stringify/sync';
 import { parse } from 'csv-parse/sync';
-import {
-  Ticket,
-  TicketPriority,
-  TicketStatus,
-} from '../entities/ticket.entity';
+import { Ticket, TicketStatus } from '../entities/ticket.entity';
 import { TicketDependency } from '../entities/ticket-dependency.entity';
 import { AuditLogService } from '../audit-log/audit-log.service';
 import { CreateTicketDto } from './dto/create-ticket.dto';
@@ -35,7 +31,10 @@ export class TicketsService {
     private readonly auditLogService: AuditLogService,
   ) {}
 
-  async create(dto: CreateTicketDto, actorUsername = 'SYSTEM'): Promise<Ticket> {
+  async create(
+    dto: CreateTicketDto,
+    actorUsername = 'SYSTEM',
+  ): Promise<Ticket> {
     const ticket = this.ticketsRepo.create({
       title: dto.title,
       description: dto.description,
@@ -58,10 +57,22 @@ export class TicketsService {
     const saved = await this.ticketsRepo.save(ticket);
 
     if (saved.assigneeId && !dto.assigneeId) {
-      await this.auditLogService.log('SYSTEM', 'AUTO_ASSIGN', 'TICKET', saved.id, { assigneeId: saved.assigneeId });
+      await this.auditLogService.log(
+        'SYSTEM',
+        'AUTO_ASSIGN',
+        'TICKET',
+        saved.id,
+        { assigneeId: saved.assigneeId },
+      );
     }
 
-    await this.auditLogService.log(actorUsername, 'CREATE_TICKET', 'TICKET', saved.id, { title: saved.title, projectId: saved.projectId });
+    await this.auditLogService.log(
+      actorUsername,
+      'CREATE_TICKET',
+      'TICKET',
+      saved.id,
+      { title: saved.title, projectId: saved.projectId },
+    );
 
     return saved;
   }
@@ -151,7 +162,13 @@ export class TicketsService {
       }
 
       const saved = await this.ticketsRepo.save(ticket);
-      await this.auditLogService.log(actorUsername, 'UPDATE_TICKET', 'TICKET', id, dto as object);
+      await this.auditLogService.log(
+        actorUsername,
+        'UPDATE_TICKET',
+        'TICKET',
+        id,
+        dto as object,
+      );
       return saved;
     } finally {
       ticket.lockedBy = null;
@@ -164,7 +181,13 @@ export class TicketsService {
     const ticket = await this.findOne(id);
     ticket.deletedAt = new Date();
     await this.ticketsRepo.save(ticket);
-    await this.auditLogService.log(actorUsername, 'DELETE_TICKET', 'TICKET', id, {});
+    await this.auditLogService.log(
+      actorUsername,
+      'DELETE_TICKET',
+      'TICKET',
+      id,
+      {},
+    );
   }
 
   findDeleted(projectId: string): Promise<Ticket[]> {
@@ -184,7 +207,13 @@ export class TicketsService {
     if (!ticket) throw new NotFoundException(`Deleted ticket ${id} not found`);
     ticket.deletedAt = null;
     const saved = await this.ticketsRepo.save(ticket);
-    await this.auditLogService.log(actorUsername, 'RESTORE_TICKET', 'TICKET', id, {});
+    await this.auditLogService.log(
+      actorUsername,
+      'RESTORE_TICKET',
+      'TICKET',
+      id,
+      {},
+    );
     return saved;
   }
 

@@ -1,4 +1,4 @@
-import { Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
+﻿import { Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import { Ticket } from './ticket.entity';
 
 @Entity('ticket_dependencies')

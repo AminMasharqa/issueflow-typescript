@@ -1,7 +1,12 @@
-import { Test, TestingModule } from '@nestjs/testing';
+﻿import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { EscalationService } from './escalation.service';
-import { Ticket, TicketPriority, TicketStatus, TicketType } from '../entities/ticket.entity';
+import {
+  Ticket,
+  TicketPriority,
+  TicketStatus,
+  TicketType,
+} from '../entities/ticket.entity';
 import { AuditLogService } from '../audit-log/audit-log.service';
 
 const makeTicket = (overrides: Partial<Ticket> = {}): Ticket => ({
@@ -59,8 +64,14 @@ describe('EscalationService', () => {
 
     expect(ticket.priority).toBe(TicketPriority.MEDIUM);
     expect(auditLogService.log).toHaveBeenCalledWith(
-      'SYSTEM', 'ESCALATE_PRIORITY', 'TICKET', 'ticket-1',
-      expect.objectContaining({ oldPriority: TicketPriority.LOW, newPriority: TicketPriority.MEDIUM })
+      'SYSTEM',
+      'ESCALATE_PRIORITY',
+      'TICKET',
+      'ticket-1',
+      expect.objectContaining({
+        oldPriority: TicketPriority.LOW,
+        newPriority: TicketPriority.MEDIUM,
+      }),
     );
   });
 
@@ -84,7 +95,10 @@ describe('EscalationService', () => {
   });
 
   it('CRITICAL ticket: only sets isOverdue, does NOT change priority', async () => {
-    const ticket = makeTicket({ priority: TicketPriority.CRITICAL, isOverdue: false });
+    const ticket = makeTicket({
+      priority: TicketPriority.CRITICAL,
+      isOverdue: false,
+    });
     ticketsRepo.find.mockResolvedValue([ticket]);
     ticketsRepo.save.mockImplementation(async (t: any) => t);
 
@@ -94,7 +108,10 @@ describe('EscalationService', () => {
   });
 
   it('is idempotent: CRITICAL ticket already overdue is not saved again', async () => {
-    const ticket = makeTicket({ priority: TicketPriority.CRITICAL, isOverdue: true });
+    const ticket = makeTicket({
+      priority: TicketPriority.CRITICAL,
+      isOverdue: true,
+    });
     ticketsRepo.find.mockResolvedValue([ticket]);
 
     await service.escalateOverdueTickets();

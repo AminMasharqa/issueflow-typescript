@@ -1,8 +1,9 @@
-import {
+﻿import {
   Body,
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   Patch,
   Post,
@@ -25,6 +26,7 @@ export class TicketsController {
   constructor(private readonly ticketsService: TicketsService) {}
 
   @Post()
+  @HttpCode(200)
   create(@Body() dto: CreateTicketDto, @CurrentUser() user: User) {
     return this.ticketsService.create(dto, user.username);
   }
@@ -36,16 +38,10 @@ export class TicketsController {
 
   // Static routes BEFORE /:id
   @Get('export')
-  async exportCsv(
-    @Query('projectId') projectId: string,
-    @Res() res: Response,
-  ) {
+  async exportCsv(@Query('projectId') projectId: string, @Res() res: Response) {
     const csv = await this.ticketsService.exportCsv(projectId);
     res.setHeader('Content-Type', 'text/csv');
-    res.setHeader(
-      'Content-Disposition',
-      'attachment; filename="tickets.csv"',
-    );
+    res.setHeader('Content-Disposition', 'attachment; filename="tickets.csv"');
     res.send(csv);
   }
 
@@ -56,6 +52,7 @@ export class TicketsController {
   }
 
   @Post('import')
+  @HttpCode(200)
   @UseInterceptors(FileInterceptor('file'))
   importCsv(
     @UploadedFile() file: Express.Multer.File,

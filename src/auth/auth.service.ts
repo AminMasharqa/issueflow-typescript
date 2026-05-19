@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+﻿import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { UsersService } from '../users/users.service';
@@ -13,7 +13,9 @@ export class AuthService {
     private denyList: JwtDenyListService,
   ) {}
 
-  async login(dto: LoginDto): Promise<{ access_token: string }> {
+  async login(
+    dto: LoginDto,
+  ): Promise<{ accessToken: string; tokenType: string; expiresIn: number }> {
     const user = await this.usersService.findByUsername(dto.username);
     if (!user) throw new UnauthorizedException('Invalid credentials');
 
@@ -21,7 +23,11 @@ export class AuthService {
     if (!valid) throw new UnauthorizedException('Invalid credentials');
 
     const payload = { sub: user.id, username: user.username, role: user.role };
-    return { access_token: this.jwtService.sign(payload) };
+    return {
+      accessToken: this.jwtService.sign(payload),
+      tokenType: 'Bearer',
+      expiresIn: 3600,
+    };
   }
 
   logout(token: string): void {

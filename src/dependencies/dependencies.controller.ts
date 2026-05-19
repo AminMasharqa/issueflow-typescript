@@ -1,4 +1,4 @@
-import {
+﻿import {
   Body,
   Controller,
   Delete,
@@ -17,6 +17,7 @@ export class DependenciesController {
   constructor(private readonly dependenciesService: DependenciesService) {}
 
   @Post()
+  @HttpCode(200)
   addDependency(
     @Param('ticketId') ticketId: string,
     @Body() dto: AddDependencyDto,
@@ -37,6 +38,10 @@ export class DependenciesController {
     @Param('blockerId') blockerId: string,
     @CurrentUser() user: User,
   ) {
-    return this.dependenciesService.removeDependency(ticketId, blockerId, user.username);
+    return this.dependenciesService.removeDependency(
+      ticketId,
+      blockerId,
+      user.username,
+    );
   }
 }
