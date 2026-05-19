@@ -16,6 +16,7 @@ export class AuthController {
   }
 
   @Post('logout')
+  @HttpCode(200)
   logout(@Req() req: any) {
     const token = req.headers.authorization?.split(' ')[1];
     if (token) this.authService.logout(token);

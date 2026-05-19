@@ -83,6 +83,7 @@ export class TicketsController {
 
   @Roles(UserRole.ADMIN)
   @Post(':id/restore')
+  @HttpCode(200)
   restore(@Param('id') id: string, @CurrentUser() user: User) {
     return this.ticketsService.restore(id, user.username);
   }
