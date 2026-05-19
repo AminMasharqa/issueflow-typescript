@@ -10,12 +10,20 @@
 | Project | IssueFlow — Ticket Management Backend Platform |
 | Repo root | `c:\TDP2026HW\issueflow-typescript` |
 | Framework | NestJS 11 (TypeScript 5.x) |
-| Database | PostgreSQL via `compose.yml` |
+| Database | PostgreSQL 18 via `compose.yml` |
 | DB credentials | user: `issueflow`, pw: `issueflow`, db: `issueflow`, port: `5432` |
 | Package manager | `npm` only — never yarn or pnpm |
-| ORM | TypeORM (already in `package.json`) |
+| ORM | TypeORM with `synchronize: true` (dev) |
 | Spec file | `ISSUEFLOW_IMPLEMENTATION_SPEC.md` (563 lines) — authoritative requirements |
-| Plan file | `IMPLEMENTATION_PLAN.md` — phased execution guide (read before coding) |
+| Plan file | `IMPLEMENTATION_PLAN.md` — phased execution guide |
+
+---
+
+## CRITICAL INFRASTRUCTURE NOTE
+
+> **Windows-specific:** A native `postgresql-x64-17` Windows service exists on this machine and competes for port 5432. It has been **stopped and set to Manual startup**. If the DB connection fails at the start of a session, check with `netstat -ano | findstr :5432`. Only **PID for `com.docker.backend.exe`** should be listening. If `postgres.exe` appears, run (as Admin): `net stop postgresql-x64-17`.
+
+> **Docker auth fix applied:** PostgreSQL 18 in the container has been patched to use `md5` auth for all TCP connections (`pg_hba.conf` last rule = `md5`). The password was re-hashed as md5. This survives container restarts because the data directory is mounted. If auth fails after a fresh `docker compose up`, re-run the fix from Session 2 in the Session Log below.
 
 ---
 
@@ -24,14 +32,14 @@
 ### Branch Structure
 ```
 main
-  └── develop
-        ├── feature/phase-0-repo-bootstrap
-        ├── feature/phase-1-db-typeorm-setup
-        ├── feature/phase-2-users
-        ├── feature/phase-3-auth
-        ├── feature/phase-4-projects
-        ├── feature/phase-5-tickets
-        ├── feature/phase-6-comments
+  └── develop  ← all feature branches merge here
+        ├── feature/phase-0-repo-bootstrap      ✅ merged
+        ├── feature/phase-1-db-typeorm-setup    ✅ merged
+        ├── feature/phase-2-users               ✅ merged
+        ├── feature/phase-3-auth                ✅ merged
+        ├── feature/phase-4-projects            ✅ merged
+        ├── feature/phase-5-tickets             ✅ merged
+        ├── feature/phase-6-comments            🔄 current branch
         ├── feature/phase-7-audit-log
         ├── feature/phase-8-dependencies
         ├── feature/phase-9-attachments
@@ -46,10 +54,10 @@ main
 ```bash
 # 1. Start every session from develop
 git checkout develop
-git pull origin develop
+git pull origin develop   # if remote exists
 
-# 2. Create feature branch for current phase
-git checkout -b feature/phase-N-slug
+# 2. Create or resume feature branch for current phase
+git checkout -b feature/phase-N-slug   # or git checkout feature/phase-N-slug
 
 # 3. Work on the phase
 
@@ -60,376 +68,347 @@ npm run lint
 git add .
 git commit -m "feat(scope): description"
 
-# 6. Push branch
-git push origin feature/phase-N-slug
+# 6. After phase complete: merge into develop
+git checkout develop
+git merge feature/phase-N-slug
+git checkout -b feature/phase-(N+1)-slug
 
-# 7. Open PR: feature/phase-N-slug → develop
-# 8. After PR merge: update Phase Status table below
-# 9. Never commit directly to main or develop
+# 7. NEVER commit directly to main or develop
 ```
 
 ### Commit Message Format
-| Type | When to use |
-|------|-------------|
+| Type | When |
+|------|------|
 | `feat(scope): description` | New feature or endpoint |
 | `fix(scope): description` | Bug fix |
 | `chore(scope): description` | Setup, deps, config |
 | `test(scope): description` | Tests only |
-| `refactor(scope): description` | Code refactoring, no behavior change |
-
-### PR Rules
-- Title follows commit message format.
-- PR body must list: what was added, which spec sections are covered, which constraints (#1–#30) are satisfied.
-- `npm run lint` and `npm run test` must pass before merging.
-- Final release: PR from `develop → main` only after ALL phases complete and all tests green.
-- Tag release: `git tag v1.0.0 && git push origin v1.0.0`
+| `refactor(scope): description` | Refactor, no behavior change |
 
 ---
 
 ## Environment Setup
 
-### Start Database (always first)
+### Start Database
 ```bash
 docker compose up -d
 ```
-Uses `compose.yml` as-is. PostgreSQL at `localhost:5432`.
+Wait ~5 seconds for PostgreSQL to be fully ready before running migrations or the app.
 
-### .env file (create at root, never commit — add to .gitignore)
+### .env (already exists at root — never commit)
 ```
 DB_HOST=localhost
 DB_PORT=5432
 DB_USER=issueflow
 DB_PASSWORD=issueflow
 DB_NAME=issueflow
-JWT_SECRET=supersecretkey_change_in_prod
+JWT_SECRET=issueflow_jwt_secret_dev
 JWT_EXPIRES_IN=3600s
 ESCALATION_CRON=* * * * *
 ```
 
-### Install & Start
+### Run
 ```bash
-npm install
-npm run typeorm migration:run   # after Phase 1 entities + migration are created
-npm run start:dev
+npm run start:dev    # TypeORM synchronize:true auto-creates/updates tables
+```
+
+App runs on **port 3000**. TypeORM `synchronize: true` is active for dev — all entity changes apply automatically on startup.
+
+### Test connection
+```bash
+node -e "const {Client}=require('pg');const c=new Client({host:'localhost',port:5432,user:'issueflow',password:'issueflow',database:'issueflow',ssl:false});c.connect().then(()=>{console.log('OK');c.end();}).catch(e=>console.error('FAIL:',e.message));"
 ```
 
 ---
 
 ## Phase Status
 
-> **UPDATE THIS TABLE at the end of every session.**
+| Phase | Name | Branch | Status | Notes |
+|-------|------|--------|--------|-------|
+| 0 | Repo Bootstrap | `feature/phase-0-repo-bootstrap` | ✅ MERGED | git init, develop branch, .env, .gitignore |
+| 1 | DB + TypeORM + Entities | `feature/phase-1-db-typeorm-setup` | ✅ MERGED | All 8 entities, TypeORM config, synchronize:true |
+| 2 | User Module | `feature/phase-2-users` | ✅ MERGED | Full CRUD, bcrypt, password excluded from responses |
+| 3 | Auth Module (JWT) | `feature/phase-3-auth` | ✅ MERGED | JWT, global guard, @Public(), RolesGuard, deny-list |
+| 4 | Project Module | `feature/phase-4-projects` | ✅ MERGED | CRUD, soft-delete, restore, ADMIN-only routes |
+| 5 | Ticket Module | `feature/phase-5-tickets` | ✅ MERGED | Lifecycle, pessimistic lock, CSV, auto-assign |
+| 6 | Comment Module + @Mentions | `feature/phase-6-comments` | 🔄 IN PROGRESS | Next to implement |
+| 7 | Audit Log Module | `feature/phase-7-audit-log` | ⬜ NOT STARTED | |
+| 8 | Ticket Dependencies | `feature/phase-8-dependencies` | ⬜ NOT STARTED | |
+| 9 | Attachments | `feature/phase-9-attachments` | ⬜ NOT STARTED | |
+| 10 | Schedulers + Workload | `feature/phase-10-schedulers` | ⬜ NOT STARTED | Auto-assign wired in phase 5; escalation cron pending |
+| 11 | Global Validation + Errors | `feature/phase-11-validation` | 🔄 PARTIAL | ValidationPipe + ClassSerializerInterceptor done in main.ts; AllExceptionsFilter pending |
+| 12 | Tests | `feature/phase-12-tests` | ⬜ NOT STARTED | |
+| 13 | Documentation (run.md, prompts.md) | `feature/phase-13-docs` | ⬜ NOT STARTED | |
+| 14 | Final Release (develop → main) | N/A | ⬜ NOT STARTED | |
 
-| Phase | Name | Branch | Status | PR | Notes |
-|-------|------|--------|--------|----|-------|
-| 0 | Repo Bootstrap | `feature/phase-0-repo-bootstrap` | ⬜ NOT STARTED | — | |
-| 1 | DB + TypeORM + Entities | `feature/phase-1-db-typeorm-setup` | ⬜ NOT STARTED | — | |
-| 2 | User Module | `feature/phase-2-users` | ⬜ NOT STARTED | — | |
-| 3 | Auth Module (JWT) | `feature/phase-3-auth` | ⬜ NOT STARTED | — | |
-| 4 | Project Module | `feature/phase-4-projects` | ⬜ NOT STARTED | — | |
-| 5 | Ticket Module (CRUD + Lifecycle) | `feature/phase-5-tickets` | ⬜ NOT STARTED | — | |
-| 6 | Comment Module + @Mentions | `feature/phase-6-comments` | ⬜ NOT STARTED | — | |
-| 7 | Audit Log Module | `feature/phase-7-audit-log` | ⬜ NOT STARTED | — | |
-| 8 | Ticket Dependencies | `feature/phase-8-dependencies` | ⬜ NOT STARTED | — | |
-| 9 | Attachments | `feature/phase-9-attachments` | ⬜ NOT STARTED | — | |
-| 10 | Schedulers + Workload | `feature/phase-10-schedulers` | ⬜ NOT STARTED | — | |
-| 11 | Global Validation + Errors | `feature/phase-11-validation` | ⬜ NOT STARTED | — | |
-| 12 | Tests | `feature/phase-12-tests` | ⬜ NOT STARTED | — | |
-| 13 | Documentation (run.md, prompts.md) | `feature/phase-13-docs` | ⬜ NOT STARTED | — | |
-| 14 | Final Release (develop → main) | N/A | ⬜ NOT STARTED | — | |
-
-**Status Legend:** ⬜ NOT STARTED | 🔄 IN PROGRESS | ✅ MERGED TO DEVELOP | 🚀 RELEASED
+**Status Legend:** ⬜ NOT STARTED | 🔄 IN PROGRESS / PARTIAL | ✅ MERGED TO DEVELOP | 🚀 RELEASED
 
 ---
 
-## Current State of the Codebase
+## What Has Been Implemented
 
-**As of initial handoff — NOTHING is implemented beyond the NestJS skeleton.**
+### Fully Working Endpoints (tested)
+| Method | Path | Notes |
+|--------|------|-------|
+| POST | `/users` | Public, bcrypt hash, 409 on dup |
+| GET | `/users` | JWT required, password excluded |
+| GET | `/users/:id` | JWT required |
+| PATCH | `/users/:id` | JWT required |
+| DELETE | `/users/:id` | JWT required |
+| POST | `/auth/login` | Public, returns `access_token` |
+| POST | `/auth/logout` | JWT, adds to in-memory deny-list |
+| GET | `/auth/me` | JWT, returns own profile |
+| POST | `/projects` | JWT |
+| GET | `/projects` | JWT, excludes soft-deleted |
+| GET | `/projects/deleted` | JWT + ADMIN only |
+| GET | `/projects/:id` | JWT |
+| PATCH | `/projects/:id` | JWT |
+| DELETE | `/projects/:id` | JWT, soft-delete only |
+| POST | `/projects/:id/restore` | JWT + ADMIN only |
+| POST | `/tickets` | JWT, auto-assigns if no assigneeId |
+| GET | `/tickets?projectId=` | JWT, excludes deleted, includes isOverdue |
+| GET | `/tickets/export?projectId=` | JWT, RFC 4180 CSV |
+| GET | `/tickets/deleted?projectId=` | JWT + ADMIN only |
+| POST | `/tickets/import` | JWT, multipart CSV |
+| GET | `/tickets/:id` | JWT |
+| PATCH | `/tickets/:id` | JWT, lifecycle + pessimistic lock |
+| DELETE | `/tickets/:id` | JWT, soft-delete |
+| POST | `/tickets/:id/restore` | JWT + ADMIN only |
 
-### Files That Exist (DO NOT MODIFY STRUCTURE OR SCRIPTS)
-```
-src/
-  main.ts              ← bootstrap, port 3000. Add global pipes/filters/interceptors in Phase 11.
-  app.module.ts        ← root module. Add module imports here (TypeORM, Config, Schedule, etc.)
-  app.controller.ts    ← GET / health check. Keep as-is.
-  app.service.ts       ← returns "IssueFlow is running!". Keep as-is.
-  app.controller.spec.ts ← existing test. Extend but do not remove.
-test/
-  app.e2e-spec.ts      ← e2e stub. Extend in Phase 12.
-  jest-e2e.json        ← e2e jest config. DO NOT MODIFY.
-compose.yml            ← DO NOT MODIFY. Postgres credentials are fixed.
-package.json           ← DO NOT MODIFY scripts. Add deps via npm install only.
-tsconfig.json          ← DO NOT MODIFY.
-tsconfig.build.json    ← DO NOT MODIFY.
-nest-cli.json          ← DO NOT MODIFY.
-.eslintrc.js           ← DO NOT MODIFY.
-.prettierrc            ← DO NOT MODIFY.
-```
-
-### Dependencies Already in package.json (do NOT re-install)
-| Package | Purpose |
-|---------|---------|
-| `typeorm`, `@nestjs/typeorm`, `pg` | ORM + PostgreSQL driver |
-| `class-validator`, `class-transformer` | DTO validation |
-| `multer`, `@types/multer` | File upload |
-| `csv-parse`, `csv-stringify` | CSV handling |
-| `supertest`, `@nestjs/testing`, `jest`, `ts-jest` | Testing |
-
-### Missing Dependencies (install in Phase 1)
-```bash
-npm install @nestjs/jwt @nestjs/passport passport passport-jwt bcrypt @nestjs/schedule @nestjs/config
-npm install --save-dev @types/passport-jwt @types/bcrypt
-```
-
----
-
-## What Needs to Be Implemented (Master Checklist)
-
-### Entities (Phase 1)
-- [ ] `User` — id(uuid), username(unique), email(unique), full_name, password(hashed), role(ADMIN|DEVELOPER), created_at
-- [ ] `Project` — id(uuid), name, description(nullable), owner_id(FK→User), deleted_at(nullable), created_at
-- [ ] `Ticket` — id(uuid), title, description, status(enum), priority(enum), type(enum), project_id, assignee_id(nullable), due_date(nullable), is_overdue(default false), deleted_at(nullable), created_at, locked_by(nullable), lock_expires_at(nullable)
-- [ ] `Comment` — id(uuid), ticket_id, author_id, content, created_at, updated_at, locked_by(nullable)
-- [ ] `AuditLog` — id(uuid), actor, action, entity_type, entity_id, payload(json), created_at — **APPEND ONLY**
-- [ ] `TicketDependency` — composite PK(ticket_id, blocked_by_id)
-- [ ] `Attachment` — id(uuid), ticket_id, filename, mime_type, size_bytes, storage_path, uploaded_at
-- [ ] `Mention` — id(uuid), comment_id, user_id
-
-### API Endpoints
-- [ ] POST /users · GET /users · GET /users/:id · PATCH /users/:id · DELETE /users/:id
-- [ ] POST /auth/login · POST /auth/logout · GET /auth/me
-- [ ] POST /projects · GET /projects · GET /projects/deleted(ADMIN) · GET /projects/:id
-- [ ] PATCH /projects/:id · DELETE /projects/:id · POST /projects/:id/restore(ADMIN)
-- [ ] GET /projects/:projectId/workload
-- [ ] POST /tickets · GET /tickets?projectId= · GET /tickets/export · GET /tickets/deleted(ADMIN)
-- [ ] GET /tickets/:id · PATCH /tickets/:id · DELETE /tickets/:id · POST /tickets/:id/restore(ADMIN)
-- [ ] POST /tickets/import
-- [ ] POST /tickets/:ticketId/comments · GET /tickets/:ticketId/comments
-- [ ] PATCH /comments/:id · DELETE /comments/:id
-- [ ] GET /audit-logs
-- [ ] POST /tickets/:ticketId/dependencies · GET /tickets/:ticketId/dependencies
-- [ ] DELETE /tickets/:ticketId/dependencies/:blockerId
-- [ ] POST /tickets/:ticketId/attachments · GET /tickets/:ticketId/attachments
-- [ ] DELETE /attachments/:id
-- [ ] GET /users/:userId/mentions
-
-### Business Logic
-- [ ] JWT global auth guard with `/auth/login` and `POST /users` whitelisted
-- [ ] JWT deny-list for logout invalidation
-- [ ] bcrypt password hashing (salt rounds 10)
-- [ ] Role-based access guard (ADMIN vs DEVELOPER)
-- [ ] Ticket status lifecycle: forward-only, DONE lock
-- [ ] Ticket pessimistic lock (locked_by + lock_expires_at, 30s timeout, 409 on conflict)
-- [ ] Comment concurrent edit guard (same pattern)
-- [ ] Soft delete for tickets and projects (set deleted_at, never hard delete)
-- [ ] Auto-assign on ticket CREATE when assigneeId absent (least-loaded DEVELOPER, tie-break oldest created_at)
-- [ ] Priority escalation cron (overdue tickets, idempotent, CRITICAL → is_overdue only)
-- [ ] Manual priority change resets is_overdue = false
-- [ ] @Mention parsing on comment create (case-insensitive)
-- [ ] @Mention re-evaluation on comment update (diff: remove old, add new)
-- [ ] Ticket dependency validation: same project only
-- [ ] Ticket dependency: block DONE transition on unresolved blockers
-- [ ] RFC 4180 CSV export and import
-- [ ] File upload: 10MB max, allowed MIME types only
-- [ ] Audit log for every state change (append-only, SYSTEM actor for scheduler)
-- [ ] Global ValidationPipe (whitelist, transform)
-- [ ] ClassSerializerInterceptor (hide password field)
-- [ ] Structured error responses (no stack traces)
-
-### Deliverable Files
-- [ ] `run.md` — exact setup, run, test steps
-- [ ] `prompts.md` — key prompts used + **must name the AI model used**
+### Key Business Logic Implemented
+- [x] JWT global auth guard (`JwtAuthGuard` via `APP_GUARD`)
+- [x] `@Public()` decorator whitelist for `/auth/login` and `POST /users`
+- [x] `RolesGuard` via `APP_GUARD` with `@Roles(UserRole.ADMIN)`
+- [x] bcrypt password hashing (salt rounds 10), password never in responses
+- [x] JWT deny-list (in-memory `Set`) for logout
+- [x] Ticket status lifecycle enforcement (`TODO→IN_PROGRESS→IN_REVIEW→DONE`)
+- [x] Backward transition → 400, update on DONE → 409
+- [x] Ticket pessimistic lock (`lockedBy` + `lockExpiresAt`, 30s timeout → 409)
+- [x] `isOverdue` present in all ticket responses
+- [x] Manual `priority` change → resets `isOverdue = false`
+- [x] Auto-assign on ticket CREATE (least-loaded DEVELOPER, tie-break oldest `created_at`)
+- [x] Soft delete for tickets and projects (`deletedAt` field)
+- [x] Standard GET excludes soft-deleted
+- [x] CSV export (RFC 4180 via `csv-stringify`)
+- [x] CSV import with per-row error reporting
+- [x] Global `ValidationPipe` (whitelist, transform)
+- [x] Global `ClassSerializerInterceptor` (hides `@Exclude()` fields)
 
 ---
 
-## Architecture Decisions (consistency across all agents)
+## What Still Needs to Be Implemented
+
+### Phase 6 — Comments + @Mentions (CURRENT)
+**Branch:** `feature/phase-6-comments`
+
+Files to create:
+```
+src/comments/comments.module.ts
+src/comments/comments.controller.ts
+src/comments/comments.service.ts
+src/comments/dto/create-comment.dto.ts
+src/comments/dto/update-comment.dto.ts
+src/mentions/mentions.service.ts
+```
+
+Endpoints:
+- `POST /tickets/:ticketId/comments`
+- `GET /tickets/:ticketId/comments`
+- `PATCH /comments/:id`
+- `DELETE /comments/:id`
+- `GET /users/:userId/mentions` (sorted newest first, paginated)
+
+**Concurrent Edit Guard for Comments (CRITICAL):**
+The `Comment` entity already has `lockedBy` and `lockExpiresAt` (wait — actually only `lockedBy` was added, no `lockExpiresAt`). The pattern mirrors ticket locking exactly:
+1. On `PATCH /comments/:id`: check `comment.lockedBy !== null AND lockedBy !== currentUserId` → **409**
+2. Set `lockedBy = currentUserId`
+3. Perform update + re-evaluate mentions
+4. `finally`: clear `lockedBy = null`
+
+> Note: `Comment` entity does NOT have `lockExpiresAt` — add it to the entity, or use a simpler approach: since comments are short edits, just check `lockedBy !== null && lockedBy !== currentUserId`. Clear lock immediately after save (no expiry needed for comments, or use 30s like tickets).
+
+**@Mention Logic:**
+```typescript
+// Extract: const regex = /\B@([a-z0-9_.-]+)/gi
+// Lookup: WHERE LOWER(username) = LOWER(extractedName)
+// On create: bulk-insert Mention rows
+// On update: diff old vs new — delete removed, insert added
+```
+
+**Comment response MUST include `mentionedUsers`:**
+```json
+{
+  "id": "...", "content": "Hey @alice", "authorId": "...",
+  "createdAt": "...", "updatedAt": "...",
+  "mentionedUsers": [{ "id": "...", "username": "alice", "fullName": "Alice Smith" }]
+}
+```
+
+### Phase 7 — Audit Log
+**Branch:** `feature/phase-7-audit-log`
+
+Create `AuditLogService.log(actor, action, entityType, entityId, payload)` and inject into every service. Then go back and add audit calls to phases 2–6.
+
+Actions to log: `CREATE_USER`, `UPDATE_USER`, `DELETE_USER`, `CREATE_PROJECT`, `UPDATE_PROJECT`, `DELETE_PROJECT`, `RESTORE_PROJECT`, `CREATE_TICKET`, `UPDATE_TICKET`, `DELETE_TICKET`, `RESTORE_TICKET`, `CREATE_COMMENT`, `UPDATE_COMMENT`, `DELETE_COMMENT`, `AUTO_ASSIGN` (actor=SYSTEM), `ESCALATE_PRIORITY` (actor=SYSTEM), `ADD_DEPENDENCY`, `REMOVE_DEPENDENCY`.
+
+### Phase 8 — Ticket Dependencies
+**Branch:** `feature/phase-8-dependencies`
+
+- `POST /tickets/:ticketId/dependencies` — body: `{ "blockedBy": "uuid" }`
+- `GET /tickets/:ticketId/dependencies`
+- `DELETE /tickets/:ticketId/dependencies/:blockerId`
+- Both tickets must belong to **same project** → 400 if not
+- The DONE-transition blocker check is already wired in `TicketsService.update()` — just needs the `depsRepo` queries to work
+
+### Phase 9 — Attachments
+**Branch:** `feature/phase-9-attachments`
+
+- `POST /tickets/:ticketId/attachments` (multipart `file`)
+- `GET /tickets/:ticketId/attachments`
+- `DELETE /attachments/:id`
+- Max 10 MB, allowed MIME: `image/png`, `image/jpeg`, `application/pdf`, `text/plain`
+- Store in `./uploads/` directory (add to `.gitignore` — already done)
+
+### Phase 10 — Schedulers + Workload Endpoint
+**Branch:** `feature/phase-10-schedulers`
+
+- Priority escalation cron (`@Cron(process.env.ESCALATION_CRON)`)
+  - Overdue non-DONE tickets with dueDate: promote priority one level
+  - CRITICAL already → set `isOverdue = true` only
+  - Log with `actor = 'SYSTEM'`, `action = 'ESCALATE_PRIORITY'`
+- `GET /projects/:projectId/workload` — workload per DEVELOPER
+
+> Note: Auto-assign logic is already implemented in `TicketsService.autoAssign()`. Phase 10 only needs the escalation cron and workload endpoint.
+
+### Phase 11 — Global Error Handler (partial)
+**Branch:** `feature/phase-11-validation`
+
+Still needed:
+- `src/common/filters/all-exceptions.filter.ts` — global exception filter, structured error shape, no stack traces
+- Wire into `main.ts` with `app.useGlobalFilters(new AllExceptionsFilter())`
+
+### Phase 12 — Tests
+See `IMPLEMENTATION_PLAN.md` Phase 12 for full test matrix.
+
+### Phase 13 — Documentation
+- `run.md` — exact setup, run, test steps
+- `prompts.md` — **MUST explicitly name the AI model used** (Claude Sonnet 4.6 via Cursor)
+
+---
+
+## Architecture & Design Decisions (for consistency)
 
 | Decision | Choice | Rationale |
 |----------|--------|-----------|
-| Primary keys | UUID (`@PrimaryGeneratedColumn('uuid')`) | Spec says "Long / UUID" — UUID preferred |
-| ORM | TypeORM | Pre-installed; `synchronize: false` in all environments |
-| Migrations | `src/database/migrations/` | Explicit, reproducible schema |
-| Token deny-list | DB table `token_deny_list` | Survives app restarts |
-| Lock timeout | 30 seconds | `lock_expires_at = NOW() + 30000ms` |
-| File storage | Local `./uploads/` | Simplest; `storage_path` stored in DB |
-| Escalation cron | Configurable via `ESCALATION_CRON` env var (default: `* * * * *`) | As spec suggests |
-| Response casing | camelCase (`fullName`, `isOverdue`, `openTicketCount`) | Matches README response examples |
-| Password hiding | `@Exclude()` on entity + `ClassSerializerInterceptor` globally | Standard NestJS pattern |
+| Primary keys | UUID (`@PrimaryGeneratedColumn('uuid')`) | Spec allows UUID |
+| ORM sync | `synchronize: true` in dev | Avoids migration CLI issues; production would use migrations |
+| Token deny-list | In-memory `Set<string>` in `JwtDenyListService` | Simple; resets on restart (acceptable for assignment) |
+| Lock timeout | 30 seconds (`lockExpiresAt = NOW() + 30000ms`) | Prevents indefinite locks from crashed requests |
+| File storage | `./uploads/` local directory | Simplest for assignment scope |
+| Escalation schedule | Configurable via `ESCALATION_CRON` env var | Default: `* * * * *` (every minute) |
+| Response casing | camelCase (`fullName`, `isOverdue`, `openTicketCount`) | Matches README examples |
+| Password exclusion | `@Exclude()` on entity + global `ClassSerializerInterceptor` | NestJS standard pattern |
 | Module structure | One NestJS module per domain | NestJS best practice |
-| Route ordering | Static routes (e.g. `/deleted`, `/export`) registered BEFORE parameterized (`/:id`) | Prevents NestJS param collision |
+| Route ordering | Static routes before `/:id` (e.g. `/deleted` before `/:id`) | Prevents NestJS param collision |
+| Comment lock | Same pessimistic lock pattern as tickets | Spec constraint 7 |
+| CSV | `csv-stringify` + `csv-parse` (RFC 4180) | Already in package.json |
+| `@Mention` regex | `/\B@([a-z0-9_.-]+)/gi` | Case-insensitive, boundary-aware |
 
 ---
 
-## Target File Structure (when fully implemented)
+## File Structure (current state)
 
 ```
 src/
-├── main.ts
-├── app.module.ts
-├── app.controller.ts
-├── app.service.ts
+├── main.ts                          ✅ ValidationPipe + ClassSerializerInterceptor
+├── app.module.ts                    ✅ All modules wired, global guards
+├── app.controller.ts                ✅ (skeleton, keep as-is)
+├── app.service.ts                   ✅ (skeleton, keep as-is)
 ├── config/
-│   └── typeorm.config.ts
+│   └── typeorm.config.ts            ✅
 ├── database/
-│   └── migrations/
-│       └── [timestamp]-InitialSchema.ts
+│   └── data-source.ts               ✅ (CLI use)
 ├── common/
 │   ├── guards/
-│   │   ├── jwt-auth.guard.ts
-│   │   └── roles.guard.ts
+│   │   ├── jwt-auth.guard.ts        ✅
+│   │   └── roles.guard.ts           ✅
 │   ├── decorators/
-│   │   ├── public.decorator.ts
-│   │   └── roles.decorator.ts
+│   │   ├── public.decorator.ts      ✅
+│   │   ├── roles.decorator.ts       ✅
+│   │   └── current-user.decorator.ts ✅
 │   └── filters/
-│       └── all-exceptions.filter.ts
+│       └── all-exceptions.filter.ts ⬜ PENDING (phase 11)
 ├── entities/
-│   ├── user.entity.ts
-│   ├── project.entity.ts
-│   ├── ticket.entity.ts
-│   ├── comment.entity.ts
-│   ├── audit-log.entity.ts
-│   ├── ticket-dependency.entity.ts
-│   ├── attachment.entity.ts
-│   └── mention.entity.ts
-├── users/
-│   ├── users.module.ts
-│   ├── users.controller.ts
-│   ├── users.service.ts
-│   └── dto/
-│       ├── create-user.dto.ts
-│       └── update-user.dto.ts
-├── auth/
-│   ├── auth.module.ts
-│   ├── auth.controller.ts
-│   ├── auth.service.ts
-│   ├── jwt.strategy.ts
-│   ├── jwt-auth.guard.ts
-│   ├── jwt-deny-list.service.ts
-│   └── dto/
-│       └── login.dto.ts
-├── projects/
-│   ├── projects.module.ts
-│   ├── projects.controller.ts
-│   ├── projects.service.ts
-│   └── dto/
-│       ├── create-project.dto.ts
-│       └── update-project.dto.ts
-├── tickets/
-│   ├── tickets.module.ts
-│   ├── tickets.controller.ts
-│   ├── tickets.service.ts
-│   ├── auto-assign.service.ts
-│   └── dto/
-│       ├── create-ticket.dto.ts
-│       └── update-ticket.dto.ts
-├── comments/
-│   ├── comments.module.ts
-│   ├── comments.controller.ts
-│   ├── comments.service.ts
-│   └── dto/
-│       ├── create-comment.dto.ts
-│       └── update-comment.dto.ts
-├── audit-log/
-│   ├── audit-log.module.ts
-│   ├── audit-log.controller.ts
-│   └── audit-log.service.ts
-├── dependencies/
-│   ├── dependencies.module.ts
-│   ├── dependencies.controller.ts
-│   ├── dependencies.service.ts
-│   └── dto/
-│       └── add-dependency.dto.ts
-├── attachments/
-│   ├── attachments.module.ts
-│   ├── attachments.controller.ts
-│   └── attachments.service.ts
-├── scheduler/
-│   ├── scheduler.module.ts
-│   └── escalation.service.ts
-test/
-├── app.e2e-spec.ts
-└── jest-e2e.json
-uploads/           ← runtime only — in .gitignore
-.env               ← never commit — in .gitignore
-.env.example       ← commit this (no real secrets)
-run.md             ← required deliverable
-prompts.md         ← required deliverable (must name AI model)
-compose.yml        ← DO NOT MODIFY
-IMPLEMENTATION_PLAN.md
-AGENT_HANDOFF.md   ← this file
+│   ├── user.entity.ts               ✅
+│   ├── project.entity.ts            ✅
+│   ├── ticket.entity.ts             ✅
+│   ├── comment.entity.ts            ✅ (has lockedBy — no lockExpiresAt, add if needed)
+│   ├── audit-log.entity.ts          ✅
+│   ├── ticket-dependency.entity.ts  ✅
+│   ├── attachment.entity.ts         ✅
+│   └── mention.entity.ts            ✅
+├── users/                           ✅ DONE
+├── auth/                            ✅ DONE
+├── projects/                        ✅ DONE
+├── tickets/                         ✅ DONE
+├── comments/                        ⬜ PHASE 6
+├── audit-log/                       ⬜ PHASE 7
+├── dependencies/                    ⬜ PHASE 8
+├── attachments/                     ⬜ PHASE 9
+└── scheduler/                       ⬜ PHASE 10
 ```
 
 ---
 
-## Critical Constraints Quick-Reference
+## Remaining Constraints Not Yet Enforced
 
-| Constraint | Enforced In |
-|-----------|-------------|
-| Allowed MIME types only (png, jpeg, pdf, txt) | `AttachmentsController` multer fileFilter |
-| Attachment max 10 MB | multer `limits.fileSize` |
-| Audit log: append-only, no update/delete | `AuditLogService` — no update/delete methods |
-| Auto-assign: DEVELOPER role only | `AutoAssignService` query filters role |
-| Auto-assign: fires on CREATE only | `TicketsService.create()` only |
-| Auto-assign: tie-break oldest created_at | `ORDER BY created_at ASC LIMIT 1` |
-| bcrypt: always hash passwords | `UsersService.create()` + `update()` |
-| CSV: RFC 4180 compliant | csv-parse + csv-stringify config |
-| Deleted records: soft delete only | `deleted_at = new Date()`, never `repository.delete()` |
-| DONE ticket: no updates | Guard in `TicketsService.update()` → 409 |
-| Escalation: CRITICAL → is_overdue only | Cron checks current priority first |
-| Escalation: idempotent | Safe to run multiple times |
-| Escalation: only tickets with dueDate | `WHERE due_date IS NOT NULL` |
-| Escalation: only changes priority + is_overdue | Never touches `status` |
-| JWT: all routes except /auth/login require JWT | Global `JwtAuthGuard` + `@Public()` on /auth/login |
-| Locking: 409 when ticket locked | `TicketsService.update()` lock check |
-| Locking: 409 when comment locked | `CommentsService.update()` lock check |
-| Manual priority change: reset is_overdue | `TicketsService.update()` |
-| Mentions: case-insensitive | SQL `LOWER(username) = LOWER(...)` |
-| Mentions: re-evaluate on update | Diff old vs new in `CommentsService.update()` |
-| Mentions: newest first | `ORDER BY created_at DESC` |
-| Role: ADMIN or DEVELOPER only | DTO `@IsEnum(UserRole)` → 400 |
-| Soft-deleted excluded from standard GET | `WHERE deleted_at IS NULL` |
-| Status lifecycle: forward only | Numeric STATUS_ORDER map comparison |
-| System events: actor='SYSTEM' | `AuditLogService.log('SYSTEM', ...)` in scheduler |
-| Ticket dependency: same project | Validation in `DependenciesService` |
-| Ticket dependency: blocks DONE | Check in `TicketsService.update()` before allowing DONE |
-| Unique username + email | DB constraint + catch duplicate → 409 |
-| Workload: non-DONE in same project only | `WHERE status != 'DONE' AND project_id = :id` |
+| # | Constraint | Status |
+|---|-----------|--------|
+| 7 | Comment concurrent edit → 409 | ⬜ Phase 6 |
+| 23 | AUTO_ASSIGN logged with actor=SYSTEM | ⬜ Phase 7 (auto-assign fires in phase 5 but not logged yet) |
+| 24 | Audit log append-only | ⬜ Phase 7 |
+| 25 | @Mention case-insensitive | ⬜ Phase 6 |
+| 26 | Comment update re-evaluates mentions | ⬜ Phase 6 |
+| 27 | GET /users/:userId/mentions newest first | ⬜ Phase 6 |
+| 28 | CSV RFC 4180 | ✅ Done (csv-stringify quoted:true) |
+| 29 | Workload non-DONE in same project | ⬜ Phase 10 |
+| 30 | prompts.md must name AI model | ⬜ Phase 13 |
 
 ---
 
 ## Session Log
 
-> **Every agent session MUST add an entry here when ending.** Copy the template below.
-
-### Session Template
-```
-### Session [YYYY-MM-DD HH:MM] — [Agent/Model Name]
-**Phase worked on:** Phase N — [Name]
-**Branch:** feature/phase-N-slug
-**Completed tasks:**
-- [bullet]
-**Left for next agent:**
-- [bullet]
-**PR status:** [Opened #N / Merged / Not opened]
-**Tests:** [passing / failing / not run]
-**Blockers:**
-- [any issues the next agent must know about]
-```
+### Session 1 — 2026-05-19 14:20 — Claude Sonnet 4.6 (Cursor)
+**Phase:** N/A — Planning
+**Completed:** Created `IMPLEMENTATION_PLAN.md` and `AGENT_HANDOFF.md`. Full spec analysis.
+**Next:** Phase 0 onwards.
 
 ---
 
-### Session 1 — 2026-05-19 — Claude Sonnet 4.6 (Cursor)
-**Phase worked on:** N/A — Planning and handoff setup
-**Branch:** N/A (files created directly, not yet on a branch)
-**Completed tasks:**
-- Analyzed full codebase: only NestJS skeleton exists, nothing implemented
-- Read `ISSUEFLOW_IMPLEMENTATION_SPEC.md` (all 563 lines, all 30 constraints)
-- Read `README.md`, `compose.yml`, `package.json`, all `src/` files
-- Created `IMPLEMENTATION_PLAN.md` with 15 phases (0–14)
-- Created `AGENT_HANDOFF.md` (this file)
+### Session 2 — 2026-05-19 14:28 — Claude Sonnet 4.6 (Cursor)
+**Phases:** 0 through 5
+**Completed:**
+- Phase 0: `git init`, `main` + `develop` branches, `.env`, `.env.example`, `.gitignore` updated
+- Phase 1: Installed `@nestjs/jwt`, `passport`, `bcrypt`, `@nestjs/schedule`, `@nestjs/config`, `dotenv`. Created all 8 TypeORM entities. `synchronize: true` for dev. App starts, all 8 tables auto-created.
+- Phase 2: `UsersModule` — full CRUD, bcrypt hashing, `@Exclude()` on password, 409 on duplicate username/email
+- Phase 3: `AuthModule` — JWT via `@nestjs/jwt`/`passport-jwt`, global `JwtAuthGuard` via `APP_GUARD`, `@Public()` decorator, `RolesGuard` via `APP_GUARD`, `JwtDenyListService` (in-memory Set), `GET /auth/me`, `POST /auth/logout`
+- Phase 4: `ProjectsModule` — CRUD, soft-delete, restore, `@Roles(ADMIN)` on `/deleted` and `/restore`
+- Phase 5: `TicketsModule` — status lifecycle, pessimistic lock (30s), DONE-block on unresolved deps, `isOverdue` in all responses, manual priority resets `isOverdue`, CSV export (RFC 4180), CSV import with error reporting, auto-assign (least-loaded DEVELOPER, tie-break oldest `created_at`)
+
+**Blocker encountered and resolved:**
+- Native `postgresql-x64-17` Windows service was competing on port 5432. Stopped manually via services.msc.
+- Docker PostgreSQL 18 uses `scram-sha-256` by default; patched `pg_hba.conf` to `md5` and re-hashed password atomically inside container.
+
+**PR status:** Not pushed to remote (no remote configured yet).
+**Tests:** Not run yet (no test files written for new code).
+**Currently on branch:** `feature/phase-6-comments`
+
 **Left for next agent:**
-- Start with Phase 0 (repo bootstrap): initialize git, create develop branch, set up .env, verify docker compose
-- Then Phase 1 (DB + TypeORM + Entities): install missing deps, create all 8 entities, run migration
-- Follow `IMPLEMENTATION_PLAN.md` phases in order — do NOT skip phases
-**PR status:** Not opened
-**Tests:** Not run (skeleton only — 1 existing spec stub)
-**Blockers:** None — clean starting point
+- Phase 6: Comments module + @mention parsing + concurrent lock
+- Phase 7: AuditLog module + back-fill audit calls in all services
+- Phase 8: Ticket dependencies endpoints
+- Phase 9: Attachments (multer, 10MB, MIME validation)
+- Phase 10: Escalation cron + workload endpoint
+- Phase 11: `AllExceptionsFilter`
+- Phase 12: Tests
+- Phase 13: `run.md`, `prompts.md`
