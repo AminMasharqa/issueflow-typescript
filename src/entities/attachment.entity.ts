@@ -32,10 +32,13 @@ export class Attachment {
   sizeBytes: number;
 
   @Exclude()
-  @Column({ name: 'storage_path' })
-  storagePath: string;
+  @Column({ name: 's3_key' })
+  s3Key: string;
 
   @Exclude()
   @CreateDateColumn({ name: 'uploaded_at' })
   uploadedAt: Date;
+
+  /** Virtual property: populated at runtime with a presigned download URL. */
+  downloadUrl?: string;
 }

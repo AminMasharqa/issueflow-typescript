@@ -10,11 +10,17 @@
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import { randomUUID } from 'crypto';
+import { memoryStorage } from 'multer';
 import { AttachmentsService } from './attachments.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { User } from '../entities/user.entity';
+
+const ALLOWED_MIME_TYPES = [
+  'image/png',
+  'image/jpeg',
+  'application/pdf',
+  'text/plain',
+];
 
 @Controller()
 export class AttachmentsController {
@@ -24,25 +30,16 @@ export class AttachmentsController {
   @HttpCode(200)
   @UseInterceptors(
     FileInterceptor('file', {
-      storage: diskStorage({
-        destination: './uploads',
-        filename: (_req, file, cb) => {
-          cb(null, `${randomUUID()}-${file.originalname}`);
-        },
-      }),
+      storage: memoryStorage(),
       limits: { fileSize: 10 * 1024 * 1024 },
       fileFilter: (_req, file, cb) => {
-        const allowed = [
-          'image/png',
-          'image/jpeg',
-          'application/pdf',
-          'text/plain',
-        ];
-        if (allowed.includes(file.mimetype)) {
+        if (ALLOWED_MIME_TYPES.includes(file.mimetype)) {
           cb(null, true);
         } else {
           cb(
-            new BadRequestException(`Unsupported MIME type: ${file.mimetype}`),
+            new BadRequestException(
+              `Unsupported MIME type: ${file.mimetype}. Allowed: ${ALLOWED_MIME_TYPES.join(', ')}`,
+            ),
             false,
           );
         }

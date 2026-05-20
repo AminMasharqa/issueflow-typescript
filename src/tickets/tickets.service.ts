@@ -57,13 +57,9 @@ export class TicketsService {
     const saved = await this.ticketsRepo.save(ticket);
 
     if (saved.assigneeId && !dto.assigneeId) {
-      await this.auditLogService.log(
-        null,
-        'AUTO_ASSIGN',
-        'TICKET',
-        saved.id,
-        { assigneeId: saved.assigneeId },
-      );
+      await this.auditLogService.log(null, 'AUTO_ASSIGN', 'TICKET', saved.id, {
+        assigneeId: saved.assigneeId,
+      });
     }
 
     await this.auditLogService.log(
@@ -188,13 +184,7 @@ export class TicketsService {
     const ticket = await this.findOne(id);
     ticket.deletedAt = new Date();
     await this.ticketsRepo.save(ticket);
-    await this.auditLogService.log(
-      actorId,
-      'DELETE_TICKET',
-      'TICKET',
-      id,
-      {},
-    );
+    await this.auditLogService.log(actorId, 'DELETE_TICKET', 'TICKET', id, {});
   }
 
   findDeleted(projectId: string): Promise<Ticket[]> {
@@ -214,13 +204,7 @@ export class TicketsService {
     if (!ticket) throw new NotFoundException(`Deleted ticket ${id} not found`);
     ticket.deletedAt = null;
     const saved = await this.ticketsRepo.save(ticket);
-    await this.auditLogService.log(
-      actorId,
-      'RESTORE_TICKET',
-      'TICKET',
-      id,
-      {},
-    );
+    await this.auditLogService.log(actorId, 'RESTORE_TICKET', 'TICKET', id, {});
     return saved;
   }
 

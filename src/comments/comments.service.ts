@@ -134,13 +134,9 @@ export class CommentsService {
     const comment = await this.commentsRepo.findOne({ where: { id } });
     if (!comment) throw new NotFoundException(`Comment ${id} not found`);
 
-    await this.auditLogService.log(
-      actorId,
-      'DELETE_COMMENT',
-      'COMMENT',
-      id,
-      { ticketId: comment.ticketId },
-    );
+    await this.auditLogService.log(actorId, 'DELETE_COMMENT', 'COMMENT', id, {
+      ticketId: comment.ticketId,
+    });
 
     await this.commentsRepo.remove(comment);
   }

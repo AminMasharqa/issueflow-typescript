@@ -19,7 +19,10 @@ export class UsersService {
     private readonly auditLogService: AuditLogService,
   ) {}
 
-  async create(dto: CreateUserDto, actorId: string | null = null): Promise<User> {
+  async create(
+    dto: CreateUserDto,
+    actorId: string | null = null,
+  ): Promise<User> {
     const existing = await this.usersRepository.findOne({
       where: [{ username: dto.username }, { email: dto.email }],
     });
@@ -37,13 +40,10 @@ export class UsersService {
       role: dto.role,
     });
     const saved = await this.usersRepository.save(user);
-    await this.auditLogService.log(
-      actorId,
-      'CREATE_USER',
-      'USER',
-      saved.id,
-      { username: saved.username, role: saved.role },
-    );
+    await this.auditLogService.log(actorId, 'CREATE_USER', 'USER', saved.id, {
+      username: saved.username,
+      role: saved.role,
+    });
     return saved;
   }
 
