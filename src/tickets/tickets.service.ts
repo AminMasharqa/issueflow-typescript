@@ -1,6 +1,7 @@
 ﻿import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -38,6 +39,11 @@ export class TicketsService {
     dto: CreateTicketDto,
     actorId: string | null = null,
   ): Promise<Ticket> {
+    const project = await this.projectsRepo.findOne({
+      where: { id: dto.projectId, deletedAt: IsNull() },
+    });
+    if (!project) throw new NotFoundException(`Project ${dto.projectId} not found`);
+
     const ticket = this.ticketsRepo.create({
       title: dto.title,
       description: dto.description,
@@ -116,7 +122,7 @@ export class TicketsService {
         if (!ticket) throw new NotFoundException(`Ticket ${id} not found`);
 
         if (ticket.status === TicketStatus.DONE) {
-          throw new BadRequestException(
+          throw new ForbiddenException(
             'Cannot update a ticket with status DONE',
           );
         }
