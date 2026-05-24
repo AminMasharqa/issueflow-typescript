@@ -19,43 +19,45 @@ This phase covers section 16 of TESTS.md.
 
 | ID | Route | Method | Done |
 |----|-------|--------|------|
-| E-AUTH-GUARD-01 | `/users` | GET | [ ] |
-| E-AUTH-GUARD-02 | `/users` | POST | [ ] |
-| E-AUTH-GUARD-03 | `/users/:id` | GET | [ ] |
-| E-AUTH-GUARD-04 | `/users/update/:id` | POST | [ ] |
-| E-AUTH-GUARD-05 | `/users/:id` | DELETE | [ ] |
-| E-AUTH-GUARD-06 | `/projects` | GET | [ ] |
-| E-AUTH-GUARD-07 | `/projects` | POST | [ ] |
-| E-AUTH-GUARD-08 | `/projects/:id` | GET | [ ] |
-| E-AUTH-GUARD-09 | `/projects/:id` | PATCH | [ ] |
-| E-AUTH-GUARD-10 | `/projects/:id` | DELETE | [ ] |
-| E-AUTH-GUARD-11 | `/tickets` | GET | [ ] |
-| E-AUTH-GUARD-12 | `/tickets` | POST | [ ] |
-| E-AUTH-GUARD-13 | `/tickets/:id` | GET | [ ] |
-| E-AUTH-GUARD-14 | `/tickets/:id` | PATCH | [ ] |
-| E-AUTH-GUARD-15 | `/tickets/:id` | DELETE | [ ] |
-| E-AUTH-GUARD-16 | `/tickets/:id/comments` | GET | [ ] |
-| E-AUTH-GUARD-17 | `/tickets/:id/comments` | POST | [ ] |
-| E-AUTH-GUARD-18 | `/audit-logs` | GET | [ ] |
-| E-AUTH-GUARD-19 | `/tickets/:id/dependencies` | GET | [ ] |
-| E-AUTH-GUARD-20 | `/tickets/:id/dependencies` | POST | [ ] |
-| E-AUTH-GUARD-21 | `/tickets/:id/attachments` | POST | [ ] |
-| E-AUTH-GUARD-22 | `/tickets/export` | GET | [ ] |
-| E-AUTH-GUARD-23 | `/tickets/import` | POST | [ ] |
-| E-AUTH-GUARD-24 | `/tickets/deleted` | GET | [ ] |
-| E-AUTH-GUARD-25 | `/projects/deleted` | GET | [ ] |
-| E-AUTH-GUARD-26 | `/users/:id/mentions` | GET | [ ] |
-| E-AUTH-GUARD-27 | `/projects/:id/workload` | GET | [ ] |
-| E-AUTH-GUARD-28 | `/auth/me` | GET | [ ] |
+| E-AUTH-GUARD-01 | `/users` | GET | [x] |
+| E-AUTH-GUARD-02 | `/users` | POST | [x] |
+| E-AUTH-GUARD-03 | `/users/:id` | GET | [x] |
+| E-AUTH-GUARD-04 | `/users/update/:id` | POST | [x] |
+| E-AUTH-GUARD-05 | `/users/:id` | DELETE | [x] |
+| E-AUTH-GUARD-06 | `/projects` | GET | [x] |
+| E-AUTH-GUARD-07 | `/projects` | POST | [x] |
+| E-AUTH-GUARD-08 | `/projects/:id` | GET | [x] |
+| E-AUTH-GUARD-09 | `/projects/:id` | PATCH | [x] |
+| E-AUTH-GUARD-10 | `/projects/:id` | DELETE | [x] |
+| E-AUTH-GUARD-11 | `/tickets` | GET | [x] |
+| E-AUTH-GUARD-12 | `/tickets` | POST | [x] |
+| E-AUTH-GUARD-13 | `/tickets/:id` | GET | [x] |
+| E-AUTH-GUARD-14 | `/tickets/:id` | PATCH | [x] |
+| E-AUTH-GUARD-15 | `/tickets/:id` | DELETE | [x] |
+| E-AUTH-GUARD-16 | `/tickets/:id/comments` | GET | [x] |
+| E-AUTH-GUARD-17 | `/tickets/:id/comments` | POST | [x] |
+| E-AUTH-GUARD-18 | `/audit-logs` | GET | [x] |
+| E-AUTH-GUARD-19 | `/tickets/:id/dependencies` | GET | [x] |
+| E-AUTH-GUARD-20 | `/tickets/:id/dependencies` | POST | [x] |
+| E-AUTH-GUARD-21 | `/tickets/:id/attachments` | POST | [x] |
+| E-AUTH-GUARD-22 | `/tickets/export` | GET | [x] |
+| E-AUTH-GUARD-23 | `/tickets/import` | POST | [x] |
+| E-AUTH-GUARD-24 | `/tickets/deleted` | GET | [x] |
+| E-AUTH-GUARD-25 | `/projects/deleted` | GET | [x] |
+| E-AUTH-GUARD-26 | `/users/:id/mentions` | GET | [x] |
+| E-AUTH-GUARD-27 | `/projects/:id/workload` | GET | [x] |
+| E-AUTH-GUARD-28 | `/auth/me` | GET | [x] |
 
 ## Agent Checklist (complete in order)
-- [ ] Read MASTER.md
-- [ ] Read this file
-- [ ] Read TESTS.md section 16 for full contract detail
-- [ ] Implement e2e tests → run `npm run test:e2e auth-guard` → all green
-- [ ] Update STATUS.md row for Phase 16
-- [ ] Commit: "test(phase-16): auth guard sweep — N tests passing"
-- [ ] Output session summary
+- [x] Read MASTER.md
+- [x] Read this file
+- [x] Read TESTS.md section 16 for full contract detail
+- [x] Implement e2e tests → run `npm run test:e2e auth-guard` → all green
+- [x] Update STATUS.md row for Phase 16
+- [x] Commit: "test(phase-16): auth guard sweep — N tests passing"
+- [x] Output session summary
+
+## Status: ✅ DONE — 2026-05-24 — 28 tests passing
 
 ## Known Gotchas for This Phase
 - Parameterised routes (e.g., `/users/:id`) must use real IDs seeded in `beforeAll` so the auth guard fires before a 404 — if you use a random UUID for an unprotected route, the 404 short-circuit may mask a missing guard.
