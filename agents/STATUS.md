@@ -6,7 +6,7 @@
 |-------|------|--------|--------------|---------------|---------|-------------|
 | 01 | Authentication | ✅ DONE | 16 | 16 | — | 2026-05-24 |
 | 02 | User Management | ✅ DONE | 22 | 22 | — | 2026-05-24 |
-| 03 | Project Management | ⬜ TODO | — | — | — | — |
+| 03 | Project Management | ✅ DONE | 15 | 15 | — | 2026-05-24 |
 | 04 | Ticket Management | ⬜ TODO | — | — | — | — |
 | 05 | Comment Management | ⬜ TODO | — | — | — | — |
 | 06 | Audit Log | ⬜ TODO | — | — | — | — |

@@ -2,6 +2,7 @@
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { Project } from '../entities/project.entity';
+import { User } from '../entities/user.entity';
 import { AuditLogService } from '../audit-log/audit-log.service';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
@@ -11,6 +12,8 @@ export class ProjectsService {
   constructor(
     @InjectRepository(Project)
     private readonly projectsRepository: Repository<Project>,
+    @InjectRepository(User)
+    private readonly usersRepository: Repository<User>,
     private readonly auditLogService: AuditLogService,
   ) {}
 
@@ -18,6 +21,9 @@ export class ProjectsService {
     dto: CreateProjectDto,
     actorId: string | null = null,
   ): Promise<Project> {
+    const owner = await this.usersRepository.findOne({ where: { id: dto.ownerId } });
+    if (!owner) throw new NotFoundException(`User ${dto.ownerId} not found`);
+
     const project = this.projectsRepository.create({
       name: dto.name,
       description: dto.description,
