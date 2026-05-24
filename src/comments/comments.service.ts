@@ -4,8 +4,9 @@
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, IsNull, Repository } from 'typeorm';
 import { Comment } from '../entities/comment.entity';
+import { Ticket } from '../entities/ticket.entity';
 import { User } from '../entities/user.entity';
 import { AuditLogService } from '../audit-log/audit-log.service';
 import { MentionsService } from '../mentions/mentions.service';
@@ -27,6 +28,8 @@ export class CommentsService {
   constructor(
     @InjectRepository(Comment)
     private readonly commentsRepo: Repository<Comment>,
+    @InjectRepository(Ticket)
+    private readonly ticketsRepo: Repository<Ticket>,
     private readonly dataSource: DataSource,
     private readonly mentionsService: MentionsService,
     private readonly auditLogService: AuditLogService,
@@ -56,6 +59,11 @@ export class CommentsService {
     dto: CreateCommentDto,
     actorId: string | null = null,
   ): Promise<CommentResponse> {
+    const ticket = await this.ticketsRepo.findOne({
+      where: { id: ticketId, deletedAt: IsNull() },
+    });
+    if (!ticket) throw new NotFoundException(`Ticket ${ticketId} not found`);
+
     const comment = this.commentsRepo.create({
       ticketId,
       authorId: dto.authorId,
@@ -81,7 +89,7 @@ export class CommentsService {
   async findByTicket(ticketId: string): Promise<CommentResponse[]> {
     const comments = await this.commentsRepo.find({
       where: { ticketId },
-      order: { createdAt: 'ASC' },
+      order: { createdAt: 'DESC' },
     });
     return Promise.all(
       comments.map(async (c) => {
