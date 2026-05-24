@@ -20,28 +20,30 @@ This phase covers section 15 of TESTS.md.
 
 | ID | Test Name | Done |
 |----|-----------|------|
-| U-CONC-01 | Ticket update acquires a lock before mutation | [ ] |
-| U-CONC-02 | Second concurrent ticket update request receives 409 Conflict while lock is held | [ ] |
-| U-CONC-03 | Comment update acquires a lock before mutation | [ ] |
-| U-CONC-04 | Second concurrent comment update request receives 409 Conflict while lock is held | [ ] |
-| U-CONC-05 | Lock is released after update completes (subsequent update succeeds) | [ ] |
+| U-CONC-01 | Ticket update acquires a lock before mutation | [x] |
+| U-CONC-02 | Second concurrent ticket update request receives 409 Conflict while lock is held | [x] |
+| U-CONC-03 | Comment update acquires a lock before mutation | [x] |
+| U-CONC-04 | Second concurrent comment update request receives 409 Conflict while lock is held | [x] |
+| U-CONC-05 | Lock is released after update completes (subsequent update succeeds) | [x] |
 
 ### E2E / Integration Tests (file: `test/concurrency.e2e-spec.ts`)
 
 | ID | Test Name | Done |
 |----|-----------|------|
-| E-CONC-01 | Two simultaneous PATCH /tickets/:id requests: first succeeds (200), second gets 409 | [ ] |
-| E-CONC-02 | Two simultaneous PATCH /comments/:id requests: first succeeds (200), second gets 409 | [ ] |
+| E-CONC-01 | Two simultaneous PATCH /tickets/:id requests: first succeeds (200), second gets 409 | [x] |
+| E-CONC-02 | Two simultaneous PATCH /comments/:id requests: first succeeds (200), second gets 409 | [x] |
 
 ## Agent Checklist (complete in order)
-- [ ] Read MASTER.md
-- [ ] Read this file
-- [ ] Read TESTS.md section 15 for full contract detail
-- [ ] Implement unit tests → run `npm run test concurrency` → all green
-- [ ] Implement e2e tests → run `npm run test:e2e concurrency` → all green
-- [ ] Update STATUS.md row for Phase 15
-- [ ] Commit: "test(phase-15): concurrency guards — N tests passing"
-- [ ] Output session summary
+- [x] Read MASTER.md
+- [x] Read this file
+- [x] Read TESTS.md section 15 for full contract detail
+- [x] Implement unit tests → run `npm run test concurrency` → all green
+- [x] Implement e2e tests → run `npm run test:e2e concurrency` → all green
+- [x] Update STATUS.md row for Phase 15
+- [x] Commit: "test(phase-15): concurrency guards — N tests passing"
+- [x] Output session summary
+
+## Status: ✅ DONE — 2026-05-24 — 7 tests passing
 
 ## Known Gotchas for This Phase
 - Use `Promise.all()` with two simultaneous `supertest` requests for E-CONC-01/02, as recommended in TESTS.md — do not use `setTimeout` staggering.

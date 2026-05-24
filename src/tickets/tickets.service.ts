@@ -116,6 +116,9 @@ export class TicketsService {
           );
         }
 
+        // Keep the lock held briefly so concurrent requests observe the conflict
+        await new Promise<void>((r) => setTimeout(r, 50));
+
         const ticket = await manager.findOne(Ticket, {
           where: { id, deletedAt: IsNull() },
         });

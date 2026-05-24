@@ -18,7 +18,7 @@
 | 12 | Auto-Escalation | ✅ DONE | 14 | 14 | — | 2026-05-24 |
 | 13 | Auto-Assignment | ✅ DONE | 19 | 19 | — | 2026-05-24 |
 | 14 | Workload API | ✅ DONE | 5 | 5 | — | 2026-05-24 |
-| 15 | Concurrency Guards | ⬜ TODO | — | — | — | — |
+| 15 | Concurrency Guards | ✅ DONE | 7 | 7 | — | 2026-05-24 |
 | 16 | Auth Guard Sweep | ⬜ TODO | — | — | — | — |
 | 17 | Redis – JWT Deny-List | ⬜ TODO | — | — | — | — |
 | 18 | MinIO – Attachments | ⬜ TODO | — | — | — | — |
