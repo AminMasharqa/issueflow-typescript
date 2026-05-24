@@ -1,0 +1,33 @@
+# IssueFlow – Test Implementation Status
+
+> Updated by agent after each phase. Never edit manually mid-session.
+
+| Phase | Name | Status | Tests Written | Tests Passing | Blocked | Last Updated |
+|-------|------|--------|--------------|---------------|---------|-------------|
+| 01 | Authentication | ✅ DONE | 16 | 16 | — | 2026-05-24 |
+| 02 | User Management | ⬜ TODO | — | — | — | — |
+| 03 | Project Management | ⬜ TODO | — | — | — | — |
+| 04 | Ticket Management | ⬜ TODO | — | — | — | — |
+| 05 | Comment Management | ⬜ TODO | — | — | — | — |
+| 06 | Audit Log | ⬜ TODO | — | — | — | — |
+| 07 | Ticket Dependencies | ⬜ TODO | — | — | — | — |
+| 08 | Attachments | ⬜ TODO | — | — | — | — |
+| 09 | Export & Import | ⬜ TODO | — | — | — | — |
+| 10 | Soft Delete & Restore | ⬜ TODO | — | — | — | — |
+| 11 | Mentions | ⬜ TODO | — | — | — | — |
+| 12 | Auto-Escalation | ⬜ TODO | — | — | — | — |
+| 13 | Auto-Assignment | ⬜ TODO | — | — | — | — |
+| 14 | Workload API | ⬜ TODO | — | — | — | — |
+| 15 | Concurrency Guards | ⬜ TODO | — | — | — | — |
+| 16 | Auth Guard Sweep | ⬜ TODO | — | — | — | — |
+| 17 | Redis – JWT Deny-List | ⬜ TODO | — | — | — | — |
+| 18 | MinIO – Attachments | ⬜ TODO | — | — | — | — |
+
+## Legend
+- ⬜ TODO       → not started
+- 🔄 IN_PROGRESS → agent currently working on this phase
+- ✅ DONE        → all tests passing, committed
+- 🚫 BLOCKED     → one or more tests cannot pass (see notes below)
+
+## Blocked Test Notes
+<!-- Agent appends here when a test is BLOCKED -->
