@@ -15,7 +15,7 @@
 | 09 | Export & Import | ✅ DONE | 18 | 18 | — | 2026-05-24 |
 | 10 | Soft Delete & Restore | ✅ DONE | 14 | 14 | — | 2026-05-24 |
 | 11 | Mentions | ✅ DONE | 20 | 20 | — | 2026-05-24 |
-| 12 | Auto-Escalation | ⬜ TODO | — | — | — | — |
+| 12 | Auto-Escalation | ✅ DONE | 14 | 14 | — | 2026-05-24 |
 | 13 | Auto-Assignment | ⬜ TODO | — | — | — | — |
 | 14 | Workload API | ⬜ TODO | — | — | — | — |
 | 15 | Concurrency Guards | ⬜ TODO | — | — | — | — |

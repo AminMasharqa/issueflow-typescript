@@ -1,5 +1,7 @@
 # Phase 12 – Auto-Escalation Scheduler
 
+## Status: ✅ DONE — 2026-05-24 — 14 tests passing
+
 ## Context
 Tests for `EscalationSchedulerService` (unit) and its end-to-end effects via the tickets API (e2e/integration).
 This phase covers section 12 of TESTS.md.
@@ -11,51 +13,50 @@ This phase covers section 12 of TESTS.md.
 - Tickets with past `dueDate` values must be created in tests — use `jest.useFakeTimers()` or insert a ticket with a `dueDate` in the past.
 
 ## Output Files
-- `src/tickets/escalation.service.spec.ts`   ← unit tests
-- `test/escalation.e2e-spec.ts`              ← e2e / integration tests
+- `src/scheduler/escalation.service.spec.ts`   ← unit tests (10 tests)
+- `test/escalation.e2e-spec.ts`                ← e2e / integration tests (4 tests)
 
 ## Tests to Implement
 
-### Unit Tests (file: `src/tickets/escalation.service.spec.ts`)
+### Unit Tests (file: `src/scheduler/escalation.service.spec.ts`)
 
 | ID | Test Name | Done |
 |----|-----------|------|
-| U-ESC-01 | Overdue ticket with priority LOW is escalated to MEDIUM | [ ] |
-| U-ESC-02 | Overdue ticket with priority MEDIUM is escalated to HIGH | [ ] |
-| U-ESC-03 | Overdue ticket with priority HIGH is escalated to CRITICAL | [ ] |
-| U-ESC-04 | Overdue ticket with priority CRITICAL is NOT escalated further | [ ] |
-| U-ESC-05 | Overdue CRITICAL ticket has `is_overdue` set to `true` | [ ] |
-| U-ESC-06 | Escalation does NOT change ticket `status` | [ ] |
-| U-ESC-07 | Ticket with no `dueDate` is never escalated | [ ] |
-| U-ESC-08 | Non-overdue ticket is not escalated (dueDate in future) | [ ] |
-| U-ESC-09 | Manual priority PATCH resets `is_overdue` flag | [ ] |
-| U-ESC-10 | Running escalation twice on same CRITICAL ticket is idempotent | [ ] |
+| U-ESC-01 | Overdue ticket with priority LOW is escalated to MEDIUM | [x] |
+| U-ESC-02 | Overdue ticket with priority MEDIUM is escalated to HIGH | [x] |
+| U-ESC-03 | Overdue ticket with priority HIGH is escalated to CRITICAL | [x] |
+| U-ESC-04 | Overdue ticket with priority CRITICAL is NOT escalated further | [x] |
+| U-ESC-05 | Overdue CRITICAL ticket has `is_overdue` set to `true` | [x] |
+| U-ESC-06 | Escalation does NOT change ticket `status` | [x] |
+| U-ESC-07 | Ticket with no `dueDate` is never escalated | [x] |
+| U-ESC-08 | Non-overdue ticket is not escalated (dueDate in future) | [x] |
+| U-ESC-09 | Manual priority PATCH resets `is_overdue` flag | [x] |
+| U-ESC-10 | Running escalation twice on same CRITICAL ticket is idempotent | [x] |
 
 ### E2E / Integration Tests (file: `test/escalation.e2e-spec.ts`)
 
 | ID | Test Name | Done |
 |----|-----------|------|
-| E-ESC-01 | After scheduler runs, overdue LOW ticket priority is MEDIUM | [ ] |
-| E-ESC-02 | `GET /tickets/:id` exposes `isOverdue: true` on escalated CRITICAL ticket | [ ] |
-| E-ESC-03 | Manual PATCH priority clears `isOverdue` flag | [ ] |
-| E-ESC-04 | Audit log records escalation event | [ ] |
+| E-ESC-01 | After scheduler runs, overdue LOW ticket priority is MEDIUM | [x] |
+| E-ESC-02 | `GET /tickets/:id` exposes `isOverdue: true` on escalated CRITICAL ticket | [x] |
+| E-ESC-03 | Manual PATCH priority clears `isOverdue` flag | [x] |
+| E-ESC-04 | Audit log records escalation event | [x] |
 
 ## Agent Checklist (complete in order)
-- [ ] Read MASTER.md
-- [ ] Read this file
-- [ ] Read TESTS.md section 12 for full contract detail
-- [ ] Implement unit tests → run `npm run test escalation` → all green
-- [ ] Implement e2e tests → run `npm run test:e2e escalation` → all green
-- [ ] Update STATUS.md row for Phase 12
-- [ ] Commit: "test(phase-12): auto-escalation scheduler — N tests passing"
-- [ ] Output session summary
+- [x] Read MASTER.md
+- [x] Read this file
+- [x] Read TESTS.md section 12 for full contract detail
+- [x] Implement unit tests → run `npm run test escalation` → all green
+- [x] Implement e2e tests → run `npm run test:e2e escalation` → all green
+- [x] Update STATUS.md row for Phase 12
+- [x] Commit: "test(phase-12): auto-escalation scheduler — 14 tests passing"
+- [x] Output session summary
 
-## Known Gotchas for This Phase
-- Use `jest.useFakeTimers()` + `jest.setSystemTime()` to simulate a future "now" that makes a ticket overdue without waiting for real wall-clock time.
-- The escalation scheduler is typically a `@Cron()`-decorated method — in unit tests, call the method directly rather than relying on the scheduler to fire.
-- U-ESC-04/U-ESC-10: CRITICAL is the ceiling — a CRITICAL overdue ticket must have `isOverdue = true` but its priority must remain CRITICAL after a second run.
-- U-ESC-09: a manual `PATCH /tickets/:id` that changes `priority` must reset `isOverdue` to `false` — confirm the `update()` method in TicketsService has this side-effect.
-- U-ESC-06: assert that `ticket.status` is unchanged after escalation (escalation only touches `priority` and `isOverdue`).
-- For E2E tests, triggering the scheduler requires calling the scheduled method directly via `app.get(EscalationService).runEscalation()` (or equivalent) rather than waiting for the cron interval.
-- E-ESC-04: the audit log entry for escalation should have `action = 'ESCALATE_TICKET'` (or similar) and `actor = 'SYSTEM'` — check what action string the service uses.
-- Do NOT use real timer waits in e2e tests — always invoke the escalation method directly.
+## Implementation Notes
+- The existing `escalation.service.spec.ts` mocked `ticketsRepo.find`, but the service uses
+  `createQueryBuilder(...).where(...).andWhere(...).getMany()`. The spec was rewritten to
+  use a proper QB chain mock.
+- `auditLogService.log` is called with `null` (not `'SYSTEM'`) as the actorId — the service
+  resolves `null → AuditActor.SYSTEM` internally.
+- E2E tests call `app.get(EscalationService).escalateOverdueTickets()` directly — no cron waiting.
+- Tickets are seeded with `dueDate: '2020-01-01T00:00:00.000Z'` to ensure the QB filter picks them up.
