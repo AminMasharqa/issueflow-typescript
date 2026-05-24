@@ -167,6 +167,10 @@ export class TicketsController {
     if (!file) {
       throw new BadRequestException('file is required');
     }
+    const allowedMimeTypes = ['text/csv', 'text/plain', 'application/csv'];
+    if (!allowedMimeTypes.includes(file.mimetype)) {
+      throw new BadRequestException('Only CSV files are accepted (text/csv)');
+    }
     if (!projectId) {
       throw new BadRequestException('projectId is required');
     }

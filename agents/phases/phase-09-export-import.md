@@ -20,39 +20,41 @@ This phase covers section 9 of TESTS.md.
 
 | ID | Test Name | Done |
 |----|-----------|------|
-| U-EXP-01 | `exportCsv()` returns all tickets for a project as valid CSV | [ ] |
-| U-EXP-02 | CSV fields: id, title, description, status, priority, type, assigneeId | [ ] |
-| U-EXP-03 | CSV correctly escapes commas inside field values | [ ] |
-| U-EXP-04 | CSV correctly escapes double-quotes inside field values | [ ] |
-| U-IMP-01 | `importCsv()` creates all valid rows and returns `{ created, failed, errors }` | [ ] |
-| U-IMP-02 | Row missing required `title` is counted in `failed` | [ ] |
-| U-IMP-03 | Row with invalid status enum is counted in `failed` | [ ] |
-| U-IMP-04 | Row with invalid priority enum is counted in `failed` | [ ] |
-| U-IMP-05 | Valid rows in a partially invalid file are still created | [ ] |
-| U-IMP-06 | `errors` array contains row number and reason for each failure | [ ] |
+| U-EXP-01 | `exportCsv()` returns all tickets for a project as valid CSV | [x] |
+| U-EXP-02 | CSV fields: id, title, description, status, priority, type, assigneeId | [x] |
+| U-EXP-03 | CSV correctly escapes commas inside field values | [x] |
+| U-EXP-04 | CSV correctly escapes double-quotes inside field values | [x] |
+| U-IMP-01 | `importCsv()` creates all valid rows and returns `{ created, failed, errors }` | [x] |
+| U-IMP-02 | Row missing required `title` is counted in `failed` | [x] |
+| U-IMP-03 | Row with invalid status enum is counted in `failed` | [x] |
+| U-IMP-04 | Row with invalid priority enum is counted in `failed` | [x] |
+| U-IMP-05 | Valid rows in a partially invalid file are still created | [x] |
+| U-IMP-06 | `errors` array contains row number and reason for each failure | [x] |
 
 ### E2E Tests (file: `test/export-import.e2e-spec.ts`)
 
 | ID | Test Name | Done |
 |----|-----------|------|
-| E-EXP-01 | Export tickets for a project returns CSV file | [ ] |
-| E-EXP-02 | Export with no tickets returns empty CSV (header row only) | [ ] |
-| E-EXP-03 | Export without projectId returns 400 | [ ] |
-| E-IMP-01 | Import valid CSV creates tickets and returns summary | [ ] |
-| E-IMP-02 | Import CSV with some invalid rows returns partial success | [ ] |
-| E-IMP-03 | Import non-CSV file returns 400 | [ ] |
-| E-IMP-04 | Import without projectId form field returns 400 | [ ] |
-| E-IMP-05 | Exported CSV can be re-imported successfully (round-trip) | [ ] |
+| E-EXP-01 | Export tickets for a project returns CSV file | [x] |
+| E-EXP-02 | Export with no tickets returns empty CSV (header row only) | [x] |
+| E-EXP-03 | Export without projectId returns 400 | [x] |
+| E-IMP-01 | Import valid CSV creates tickets and returns summary | [x] |
+| E-IMP-02 | Import CSV with some invalid rows returns partial success | [x] |
+| E-IMP-03 | Import non-CSV file returns 400 | [x] |
+| E-IMP-04 | Import without projectId form field returns 400 | [x] |
+| E-IMP-05 | Exported CSV can be re-imported successfully (round-trip) | [x] |
 
 ## Agent Checklist (complete in order)
-- [ ] Read MASTER.md
-- [ ] Read this file
-- [ ] Read TESTS.md section 9 for full contract detail
-- [ ] Implement unit tests → run `npm run test export` → all green
-- [ ] Implement e2e tests → run `npm run test:e2e export` → all green
-- [ ] Update STATUS.md row for Phase 09
-- [ ] Commit: "test(phase-09): export & import — N tests passing"
-- [ ] Output session summary
+- [x] Read MASTER.md
+- [x] Read this file
+- [x] Read TESTS.md section 9 for full contract detail
+- [x] Implement unit tests → run `npm run test export` → all green
+- [x] Implement e2e tests → run `npm run test:e2e export` → all green
+- [x] Update STATUS.md row for Phase 09
+- [x] Commit: "test(phase-09): export & import — 18 tests passing"
+- [x] Output session summary
+
+## Status: ✅ DONE — 2026-05-24 — 18 tests passing
 
 ## Known Gotchas for This Phase
 - The CSV must follow RFC 4180: fields with commas or double-quotes must be wrapped in double-quotes, and internal double-quotes must be escaped as `""`.

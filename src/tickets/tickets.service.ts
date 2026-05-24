@@ -216,6 +216,7 @@ export class TicketsService {
 
   async exportCsv(projectId: string): Promise<string> {
     const tickets = await this.findByProject(projectId);
+    const columns = ['id', 'title', 'description', 'status', 'priority', 'type', 'assigneeId'];
     return stringify(
       tickets.map((t) => ({
         id: t.id,
@@ -226,7 +227,7 @@ export class TicketsService {
         type: t.type,
         assigneeId: t.assigneeId ?? '',
       })),
-      { header: true, quoted: true },
+      { header: true, quoted: true, columns },
     );
   }
 

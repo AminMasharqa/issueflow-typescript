@@ -12,7 +12,7 @@
 | 06 | Audit Log | ✅ DONE | 16 | 16 | — | 2026-05-24 |
 | 07 | Ticket Dependencies | ✅ DONE | 15 | 15 | — | 2026-05-24 |
 | 08 | Attachments | ✅ DONE | 16 | 16 | — | 2026-05-24 |
-| 09 | Export & Import | ⬜ TODO | — | — | — | — |
+| 09 | Export & Import | ✅ DONE | 18 | 18 | — | 2026-05-24 |
 | 10 | Soft Delete & Restore | ⬜ TODO | — | — | — | — |
 | 11 | Mentions | ⬜ TODO | — | — | — | — |
 | 12 | Auto-Escalation | ⬜ TODO | — | — | — | — |
