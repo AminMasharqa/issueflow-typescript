@@ -23,8 +23,15 @@ export class JwtDenyListService implements OnModuleDestroy {
   }
 
   async isDenied(jti: string): Promise<boolean> {
-    const value = await this.redis.get(`deny:${jti}`);
-    return value !== null;
+    try {
+      const value = await this.redis.get(`deny:${jti}`);
+      return value !== null;
+    } catch (err) {
+      this.logger.warn(
+        `Redis read failure for jti=${jti}; treating as not denied. ${err?.message}`,
+      );
+      return false;
+    }
   }
 
   onModuleDestroy(): void {

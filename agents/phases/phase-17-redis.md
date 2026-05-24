@@ -20,31 +20,33 @@ This phase covers section 17 of TESTS.md.
 
 | ID | Test Name | Done |
 |----|-----------|------|
-| U-REDIS-01 | `revoke()` calls `SET` with correct key and TTL derived from token expiry | [ ] |
-| U-REDIS-02 | `isRevoked()` calls `GET` and returns `true` when key exists | [ ] |
-| U-REDIS-03 | `isRevoked()` returns `false` when key is absent | [ ] |
-| U-REDIS-04 | TTL is computed as `tokenExp - now` (not a hardcoded constant) | [ ] |
+| U-REDIS-01 | `revoke()` calls `SET` with correct key and TTL derived from token expiry | [x] |
+| U-REDIS-02 | `isRevoked()` calls `GET` and returns `true` when key exists | [x] |
+| U-REDIS-03 | `isRevoked()` returns `false` when key is absent | [x] |
+| U-REDIS-04 | TTL is computed as `tokenExp - now` (not a hardcoded constant) | [x] |
 
 ### Integration Tests (file: `test/integration/redis-deny-list.integration-spec.ts`)
 
 | ID | Test Name | Done |
 |----|-----------|------|
-| I-REDIS-01 | Token added to deny-list is immediately rejected on the next request | [ ] |
-| I-REDIS-02 | Deny-list entry expires after TTL; token is accepted again after expiry | [ ] |
-| I-REDIS-03 | Two different JTIs for the same user are tracked independently | [ ] |
-| I-REDIS-04 | Fresh Redis instance (after flush) has empty deny-list; valid token passes | [ ] |
-| I-REDIS-05 | Redis connection failure causes `POST /auth/logout` to return 503, not unhandled 500 | [ ] |
-| I-REDIS-06 | Logout audit log entry is still written even if Redis momentarily fails | [ ] |
+| I-REDIS-01 | Token added to deny-list is immediately rejected on the next request | [x] |
+| I-REDIS-02 | Deny-list entry expires after TTL; token is accepted again after expiry | [x] |
+| I-REDIS-03 | Two different JTIs for the same user are tracked independently | [x] |
+| I-REDIS-04 | Fresh Redis instance (after flush) has empty deny-list; valid token passes | [x] |
+| I-REDIS-05 | Redis connection failure causes `POST /auth/logout` to return 503, not unhandled 500 | [x] |
+| I-REDIS-06 | Logout audit log entry is still written even if Redis momentarily fails | BLOCKED — no audit log in logout |
 
 ## Agent Checklist (complete in order)
-- [ ] Read MASTER.md
-- [ ] Read this file
-- [ ] Read TESTS.md section 17 for full contract detail
-- [ ] Implement unit tests → run `npm run test token-deny` → all green
-- [ ] Implement integration tests → run `npm run test:integration` → all green
-- [ ] Update STATUS.md row for Phase 17
-- [ ] Commit: "test(phase-17): Redis JWT deny-list — N tests passing"
-- [ ] Output session summary
+- [x] Read MASTER.md
+- [x] Read this file
+- [x] Read TESTS.md section 17 for full contract detail
+- [x] Implement unit tests → run `npm run test token-deny` → all green
+- [x] Implement integration tests → run `npm run test:integration` → all green
+- [x] Update STATUS.md row for Phase 17
+- [x] Commit: "test(phase-17): Redis JWT deny-list — N tests passing"
+- [x] Output session summary
+
+## Status: ✅ DONE — 2026-05-24 — 9 tests passing (I-REDIS-06 BLOCKED: no audit log in logout)
 
 ## Known Gotchas for This Phase
 - Use Redis DB index 1 (`redis://localhost:6379/1`) for integration tests — never DB 0 (production). Call `redis.flushdb()` in `beforeEach` to guarantee a clean state.
