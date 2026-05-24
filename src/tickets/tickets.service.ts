@@ -276,14 +276,16 @@ export class TicketsService {
     return { created, failed, errors };
   }
 
-  // Auto-assign: least-loaded DEVELOPER in the project
+  // Auto-assign: least-loaded DEVELOPER by open tickets in this project.
+  // Falls back to globally least-loaded when the project has no tickets yet.
+  // Returns null only when no DEVELOPER users exist in the system.
   async autoAssign(projectId: string): Promise<string | null> {
     const result = await this.ticketsRepo.query(
-      `SELECT u.id, COUNT(t.id) as open_count
+      `SELECT u.id, COUNT(t.id)::int AS open_count
        FROM users u
        LEFT JOIN tickets t ON t.assignee_id = u.id
          AND t.project_id = $1
-         AND t.status != 'DONE'
+         AND t.status <> 'DONE'
          AND t.deleted_at IS NULL
        WHERE u.role = 'DEVELOPER'
        GROUP BY u.id, u.created_at
