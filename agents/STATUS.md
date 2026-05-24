@@ -10,7 +10,7 @@
 | 04 | Ticket Management | ✅ DONE | 38 | 38 | — | 2026-05-24 |
 | 05 | Comment Management | ✅ DONE | 17 | 17 | — | 2026-05-24 |
 | 06 | Audit Log | ✅ DONE | 16 | 16 | — | 2026-05-24 |
-| 07 | Ticket Dependencies | ⬜ TODO | — | — | — | — |
+| 07 | Ticket Dependencies | ✅ DONE | 15 | 15 | — | 2026-05-24 |
 | 08 | Attachments | ⬜ TODO | — | — | — | — |
 | 09 | Export & Import | ⬜ TODO | — | — | — | — |
 | 10 | Soft Delete & Restore | ⬜ TODO | — | — | — | — |
