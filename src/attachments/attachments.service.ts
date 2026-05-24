@@ -9,8 +9,13 @@ import { Repository } from 'typeorm';
 
 import { randomUUID } from 'crypto';
 import { Attachment } from '../entities/attachment.entity';
+import { Ticket } from '../entities/ticket.entity';
 import { AuditLogService } from '../audit-log/audit-log.service';
 import { StorageService } from '../storage/storage.service';
+
+/** Maximum allowed upload size: 10 MiB. Enforced here (service layer) and at
+ *  the transport layer via multer so neither layer can be bypassed alone. */
+export const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 const ALLOWED_MIME_TYPES = [
   'image/png',
@@ -37,6 +42,8 @@ export class AttachmentsService {
   constructor(
     @InjectRepository(Attachment)
     private readonly attachmentsRepo: Repository<Attachment>,
+    @InjectRepository(Ticket)
+    private readonly ticketsRepo: Repository<Ticket>,
     private readonly auditLogService: AuditLogService,
     private readonly storageService: StorageService,
   ) {}
@@ -71,27 +78,38 @@ export class AttachmentsService {
     file: Express.Multer.File,
     actorId: string | null = null,
   ): Promise<Attachment> {
-    // Step 1: Validate MIME type from request
+    // Step 0: Validate ticket existence
+    const ticket = await this.ticketsRepo.findOne({ where: { id: ticketId } });
+    if (!ticket) throw new NotFoundException(`Ticket ${ticketId} not found`);
+
+    // Step 1: Validate file size (defense-in-depth: multer also enforces this)
+    if (file.size > MAX_FILE_SIZE) {
+      throw new BadRequestException(
+        `File too large. Maximum allowed size is ${MAX_FILE_SIZE} bytes`,
+      );
+    }
+
+    // Step 2: Validate MIME type from request
     if (!ALLOWED_MIME_TYPES.includes(file.mimetype)) {
       throw new BadRequestException(
         `Unsupported MIME type: ${file.mimetype}. Allowed: ${ALLOWED_MIME_TYPES.join(', ')}`,
       );
     }
 
-    // Step 2: Magic bytes validation — verify actual file signature matches declared MIME
+    // Step 3: Magic bytes validation — verify actual file signature matches declared MIME
     if (!this.validateMagicBytes(file.buffer, file.mimetype)) {
       throw new BadRequestException(
         `File content does not match declared MIME type: ${file.mimetype}`,
       );
     }
 
-    // Step 3: Generate S3 key
+    // Step 4: Generate S3 key
     const s3Key = `attachments/${randomUUID()}-${file.originalname}`;
 
-    // Step 4: Upload to MinIO/S3
+    // Step 5: Upload to MinIO/S3
     await this.storageService.upload(s3Key, file.buffer, file.mimetype);
 
-    // Step 5: Save metadata to DB (no file content, only reference)
+    // Step 6: Save metadata to DB (no file content, only reference)
     const attachment = this.attachmentsRepo.create({
       ticketId,
       filename: file.originalname,
