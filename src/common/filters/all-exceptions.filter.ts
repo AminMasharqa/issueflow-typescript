@@ -29,16 +29,16 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
       if (typeof exResponse === 'string') {
         message = exResponse;
+        error = this.httpStatusToError(status);
       } else if (typeof exResponse === 'object' && exResponse !== null) {
         const r = exResponse as Record<string, any>;
         message = Array.isArray(r.message)
           ? r.message.join('; ')
           : (r.message ?? message);
+        // Use the caller-supplied error code if present, otherwise derive from status
         error = r.error ?? this.httpStatusToError(status);
         field = r.field;
       }
-
-      error = this.httpStatusToError(status);
     } else if (exception instanceof MulterError) {
       status = HttpStatus.BAD_REQUEST;
       error = 'Bad Request';

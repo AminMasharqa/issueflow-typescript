@@ -16,6 +16,8 @@ export class StorageService implements OnModuleInit {
   private readonly s3: S3Client;
   private readonly bucket: string;
   private readonly expiresIn: number;
+  /** AWS S3 only — MinIO rejects SSE unless KMS is configured. */
+  private readonly useServerSideEncryption: boolean;
 
   constructor(private readonly config: ConfigService) {
     this.s3 = new S3Client({
@@ -33,6 +35,8 @@ export class StorageService implements OnModuleInit {
       config.get<string>('PRESIGN_EXPIRES_SECONDS', '900'),
       10,
     );
+  this.useServerSideEncryption =
+      config.get<string>('S3_SSE_ENABLED', 'false') === 'true';
   }
 
   /** Auto-create the bucket on startup if it doesn't exist yet (dev convenience). */
@@ -62,8 +66,9 @@ export class StorageService implements OnModuleInit {
         Key: key,
         Body: buffer,
         ContentType: mimeType,
-        // Server-side encryption — free, transparent to clients
-        ServerSideEncryption: 'AES256',
+        ...(this.useServerSideEncryption && {
+          ServerSideEncryption: 'AES256',
+        }),
       }),
     );
   }

@@ -16,6 +16,7 @@ import { DependenciesModule } from './dependencies/dependencies.module';
 import { AttachmentsModule } from './attachments/attachments.module';
 import { SchedulerModule } from './scheduler/scheduler.module';
 import { StorageModule } from './storage/storage.module';
+import { SeedModule } from './seed/seed.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 
@@ -34,6 +35,7 @@ import { RolesGuard } from './common/guards/roles.guard';
     DependenciesModule,
     AttachmentsModule,
     SchedulerModule,
+    SeedModule,
   ],
   controllers: [AppController],
   providers: [

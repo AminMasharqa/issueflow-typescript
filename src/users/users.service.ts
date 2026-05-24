@@ -1,12 +1,13 @@
 ﻿import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
-import { User } from '../entities/user.entity';
+import { User, UserRole } from '../entities/user.entity';
 import { AuditLogService } from '../audit-log/audit-log.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -61,17 +62,23 @@ export class UsersService {
     return this.usersRepository.findOne({ where: { username } });
   }
 
-  async update(
-    id: string,
-    dto: UpdateUserDto,
-    actorId: string | null = null,
-  ): Promise<User> {
+  async update(id: string, dto: UpdateUserDto, actor: User): Promise<User> {
+    const isAdmin = actor.role === UserRole.ADMIN;
+
+    if (!isAdmin && actor.id !== id) {
+      throw new ForbiddenException('You can only update your own profile');
+    }
+
+    if (!isAdmin && dto.role !== undefined) {
+      throw new ForbiddenException('Only an ADMIN can change a user role');
+    }
+
     const user = await this.findOne(id);
     if (dto.fullName !== undefined) user.fullName = dto.fullName;
-    if (dto.role !== undefined) user.role = dto.role;
+    if (isAdmin && dto.role !== undefined) user.role = dto.role;
     const saved = await this.usersRepository.save(user);
     await this.auditLogService.log(
-      actorId,
+      actor.id,
       'UPDATE_USER',
       'USER',
       id,
@@ -80,9 +87,15 @@ export class UsersService {
     return saved;
   }
 
-  async remove(id: string, actorId: string | null = null): Promise<void> {
+  async remove(id: string, actor: User): Promise<void> {
+    const isAdmin = actor.role === UserRole.ADMIN;
+
+    if (!isAdmin && actor.id !== id) {
+      throw new ForbiddenException('You can only delete your own profile');
+    }
+
     const user = await this.findOne(id);
-    await this.auditLogService.log(actorId, 'DELETE_USER', 'USER', id, {
+    await this.auditLogService.log(actor.id, 'DELETE_USER', 'USER', id, {
       username: user.username,
     });
     await this.usersRepository.remove(user);

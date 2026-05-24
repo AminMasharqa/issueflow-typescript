@@ -6,11 +6,12 @@ import { User } from '../entities/user.entity';
 import { CommentsController } from './comments.controller';
 import { CommentsService } from './comments.service';
 import { MentionsService } from '../mentions/mentions.service';
+import { MentionsController } from '../mentions/mentions.controller';
 import { AuditLogModule } from '../audit-log/audit-log.module';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Comment, Mention, User]), AuditLogModule],
-  controllers: [CommentsController],
+  controllers: [CommentsController, MentionsController],
   providers: [CommentsService, MentionsService],
   exports: [CommentsService, MentionsService],
 })

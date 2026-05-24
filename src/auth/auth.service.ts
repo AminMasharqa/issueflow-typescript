@@ -1,4 +1,4 @@
-﻿import { Injectable, UnauthorizedException } from '@nestjs/common';
+﻿import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { randomUUID } from 'crypto';
 import * as bcrypt from 'bcrypt';
@@ -18,10 +18,18 @@ export class AuthService {
     dto: LoginDto,
   ): Promise<{ accessToken: string; tokenType: string; expiresIn: number }> {
     const user = await this.usersService.findByUsername(dto.username);
-    if (!user) throw new UnauthorizedException('Invalid credentials');
-
-    const valid = await bcrypt.compare(dto.password, user.password);
-    if (!valid) throw new UnauthorizedException('Invalid credentials');
+    const valid =
+      user !== null && (await bcrypt.compare(dto.password, user.password));
+    if (!user || !valid) {
+      throw new HttpException(
+        {
+          error: 'invalid_credentials',
+          message: 'Invalid email or password.',
+          status: HttpStatus.UNAUTHORIZED,
+        },
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
 
     const jti = randomUUID();
     const payload = {
