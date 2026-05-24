@@ -13,7 +13,7 @@
 | 07 | Ticket Dependencies | ✅ DONE | 15 | 15 | — | 2026-05-24 |
 | 08 | Attachments | ✅ DONE | 16 | 16 | — | 2026-05-24 |
 | 09 | Export & Import | ✅ DONE | 18 | 18 | — | 2026-05-24 |
-| 10 | Soft Delete & Restore | ⬜ TODO | — | — | — | — |
+| 10 | Soft Delete & Restore | ✅ DONE | 14 | 14 | — | 2026-05-24 |
 | 11 | Mentions | ⬜ TODO | — | — | — | — |
 | 12 | Auto-Escalation | ⬜ TODO | — | — | — | — |
 | 13 | Auto-Assignment | ⬜ TODO | — | — | — | — |

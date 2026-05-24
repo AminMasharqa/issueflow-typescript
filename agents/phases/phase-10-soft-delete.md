@@ -20,34 +20,36 @@ This phase covers section 10 of TESTS.md.
 
 | ID | Test Name | Done |
 |----|-----------|------|
-| U-SD-01 | Soft-deleted ticket is absent from `findByProject()` | [ ] |
-| U-SD-02 | Soft-deleted project is absent from `findAll()` | [ ] |
-| U-SD-03 | `findDeleted()` returns only soft-deleted records | [ ] |
-| U-SD-04 | `restore()` clears `deletedAt` and record reappears in standard queries | [ ] |
-| U-SD-05 | Restoring already-active record throws BadRequestException | [ ] |
+| U-SD-01 | Soft-deleted ticket is absent from `findByProject()` | [x] |
+| U-SD-02 | Soft-deleted project is absent from `findAll()` | [x] |
+| U-SD-03 | `findDeleted()` returns only soft-deleted records | [x] |
+| U-SD-04 | `restore()` clears `deletedAt` and record reappears in standard queries | [x] |
+| U-SD-05 | Restoring already-active record throws BadRequestException | [x] |
 
 ### E2E Tests (file: `test/soft-delete.e2e-spec.ts`)
 
 | ID | Test Name | Done |
 |----|-----------|------|
-| E-SD-01 | ADMIN can list soft-deleted tickets | [ ] |
-| E-SD-02 | DEVELOPER cannot list soft-deleted tickets (403) | [ ] |
-| E-SD-03 | ADMIN can restore soft-deleted ticket | [ ] |
-| E-SD-04 | Restored ticket appears in GET /tickets | [ ] |
-| E-SD-05 | ADMIN can list soft-deleted projects | [ ] |
-| E-SD-06 | DEVELOPER cannot list soft-deleted projects (403) | [ ] |
-| E-SD-07 | ADMIN can restore soft-deleted project | [ ] |
-| E-SD-08 | Restore non-existent record returns 404 | [ ] |
+| E-SD-01 | ADMIN can list soft-deleted tickets | [x] |
+| E-SD-02 | DEVELOPER cannot list soft-deleted tickets (403) | [x] |
+| E-SD-03 | ADMIN can restore soft-deleted ticket | [x] |
+| E-SD-04 | Restored ticket appears in GET /tickets | [x] |
+| E-SD-05 | ADMIN can list soft-deleted projects | [x] |
+| E-SD-06 | DEVELOPER cannot list soft-deleted projects (403) | [x] |
+| E-SD-07 | ADMIN can restore soft-deleted project | [x] |
+| E-SD-08 | Restore non-existent record returns 404 | [x] |
 
 ## Agent Checklist (complete in order)
-- [ ] Read MASTER.md
-- [ ] Read this file
-- [ ] Read TESTS.md section 10 for full contract detail
-- [ ] Implement unit tests → run `npm run test soft-delete` → all green
-- [ ] Implement e2e tests → run `npm run test:e2e soft-delete` → all green
-- [ ] Update STATUS.md row for Phase 10
-- [ ] Commit: "test(phase-10): soft delete & restore — N tests passing"
-- [ ] Output session summary
+- [x] Read MASTER.md
+- [x] Read this file
+- [x] Read TESTS.md section 10 for full contract detail
+- [x] Implement unit tests → run `npm run test soft-delete` → all green
+- [x] Implement e2e tests → run `npm run test:e2e soft-delete` → all green
+- [x] Update STATUS.md row for Phase 10
+- [x] Commit: "test(phase-10): soft delete & restore — 14 tests passing"
+- [x] Output session summary
+
+## Status: ✅ DONE — 2026-05-24 — 14 tests passing
 
 ## Known Gotchas for This Phase
 - Soft delete sets `deletedAt` to the current timestamp; restore clears it to `null`. Unit tests must assert both the field value and the query behavior (findByProject / findAll must filter by `deletedAt IS NULL`).

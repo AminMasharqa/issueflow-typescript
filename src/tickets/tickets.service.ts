@@ -203,11 +203,10 @@ export class TicketsService {
   }
 
   async restore(id: string, actorId: string | null = null): Promise<Ticket> {
-    const ticket = await this.ticketsRepo
-      .createQueryBuilder('t')
-      .where('t.id = :id AND t.deleted_at IS NOT NULL', { id })
-      .getOne();
-    if (!ticket) throw new NotFoundException(`Deleted ticket ${id} not found`);
+    const ticket = await this.ticketsRepo.findOne({ where: { id } });
+    if (!ticket) throw new NotFoundException(`Ticket ${id} not found`);
+    if (!ticket.deletedAt)
+      throw new BadRequestException(`Ticket ${id} is not deleted`);
     ticket.deletedAt = null;
     const saved = await this.ticketsRepo.save(ticket);
     await this.auditLogService.log(actorId, 'RESTORE_TICKET', 'TICKET', id, {});

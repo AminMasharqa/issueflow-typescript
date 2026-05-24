@@ -1,4 +1,4 @@
-﻿import { Injectable, NotFoundException } from '@nestjs/common';
+﻿import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { Project } from '../entities/project.entity';
@@ -92,12 +92,10 @@ export class ProjectsService {
   }
 
   async restore(id: string, actorId: string | null = null): Promise<Project> {
-    const project = await this.projectsRepository
-      .createQueryBuilder('p')
-      .where('p.id = :id AND p.deleted_at IS NOT NULL', { id })
-      .getOne();
-    if (!project)
-      throw new NotFoundException(`Deleted project ${id} not found`);
+    const project = await this.projectsRepository.findOne({ where: { id } });
+    if (!project) throw new NotFoundException(`Project ${id} not found`);
+    if (!project.deletedAt)
+      throw new BadRequestException(`Project ${id} is not deleted`);
     project.deletedAt = null;
     const saved = await this.projectsRepository.save(project);
     await this.auditLogService.log(
