@@ -5,7 +5,7 @@
 | Phase | Name | Status | Tests Written | Tests Passing | Blocked | Last Updated |
 |-------|------|--------|--------------|---------------|---------|-------------|
 | 01 | Authentication | ✅ DONE | 16 | 16 | — | 2026-05-24 |
-| 02 | User Management | ⬜ TODO | — | — | — | — |
+| 02 | User Management | ✅ DONE | 22 | 22 | — | 2026-05-24 |
 | 03 | Project Management | ⬜ TODO | — | — | — | — |
 | 04 | Ticket Management | ⬜ TODO | — | — | — | — |
 | 05 | Comment Management | ⬜ TODO | — | — | — | — |
