@@ -145,18 +145,21 @@ export class ProjectsController {
       },
     },
   })
+  @ApiNotFoundResponse({ description: 'Project not found' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getWorkload(@Param('projectId') projectId: string) {
+    await this.projectsService.findOne(projectId);
+
     const rows: Array<{
       userId: string;
       username: string;
       openTicketCount: string;
     }> = await this.ticketsRepo.query(
-      `SELECT u.id as "userId", u.username, COUNT(t.id)::int as "openTicketCount"
+      `SELECT u.id as "userId", u.username,
+              COUNT(CASE WHEN t.status != '${TicketStatus.DONE}' THEN 1 END)::int AS "openTicketCount"
          FROM users u
-         LEFT JOIN tickets t ON t.assignee_id = u.id
+         INNER JOIN tickets t ON t.assignee_id = u.id
            AND t.project_id = $1
-           AND t.status != '${TicketStatus.DONE}'
            AND t.deleted_at IS NULL
          WHERE u.role = 'DEVELOPER'
          GROUP BY u.id, u.username

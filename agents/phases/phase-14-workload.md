@@ -19,20 +19,22 @@ This phase covers section 14 of TESTS.md.
 
 | ID | Test Name | Done |
 |----|-----------|------|
-| E-WL-01 | Get workload returns all DEVELOPERs in project sorted by `openTicketCount` ascending | [ ] |
-| E-WL-02 | Completed (DONE) tickets are NOT counted in workload | [ ] |
-| E-WL-03 | ADMIN users are excluded from workload list | [ ] |
-| E-WL-04 | Project with no users returns empty workload array | [ ] |
-| E-WL-05 | Non-existent projectId returns 404 | [ ] |
+| E-WL-01 | Get workload returns all DEVELOPERs in project sorted by `openTicketCount` ascending | [x] |
+| E-WL-02 | Completed (DONE) tickets are NOT counted in workload | [x] |
+| E-WL-03 | ADMIN users are excluded from workload list | [x] |
+| E-WL-04 | Project with no users returns empty workload array | [x] |
+| E-WL-05 | Non-existent projectId returns 404 | [x] |
 
 ## Agent Checklist (complete in order)
-- [ ] Read MASTER.md
-- [ ] Read this file
-- [ ] Read TESTS.md section 14 for full contract detail
-- [ ] Implement e2e tests → run `npm run test:e2e workload` → all green
-- [ ] Update STATUS.md row for Phase 14
-- [ ] Commit: "test(phase-14): workload API — N tests passing"
-- [ ] Output session summary
+- [x] Read MASTER.md
+- [x] Read this file
+- [x] Read TESTS.md section 14 for full contract detail
+- [x] Implement e2e tests → run `npm run test:e2e workload` → all green
+- [x] Update STATUS.md row for Phase 14
+- [x] Commit: "test(phase-14): workload API — 5 tests passing"
+- [x] Output session summary
+
+## Status: ✅ DONE — 2026-05-24 — 5 tests passing
 
 ## Known Gotchas for This Phase
 - "Open ticket count" means tickets with `status IN (TODO, IN_PROGRESS, IN_REVIEW)` — DONE tickets must not be counted. Create a DONE ticket in the setup and verify the count excludes it in E-WL-02.
