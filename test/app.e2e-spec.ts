@@ -86,6 +86,8 @@ describe('IssueFlow API (e2e)', () => {
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         title: 'E2E Ticket',
+        description: 'E2E test ticket',
+        status: 'TODO',
         priority: 'HIGH',
         type: 'BUG',
         projectId,
@@ -304,6 +306,8 @@ describe('IssueFlow API (e2e)', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
           title: 'Isoverdue Test',
+          description: 'Testing isOverdue field',
+          status: 'TODO',
           priority: 'LOW',
           type: 'FEATURE',
           projectId,
@@ -334,6 +338,8 @@ describe('IssueFlow API (e2e)', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
           title: 'Soft Del',
+          description: 'Ticket for soft delete test',
+          status: 'TODO',
           priority: 'LOW',
           type: 'BUG',
           projectId,
@@ -371,6 +377,8 @@ describe('IssueFlow API (e2e)', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
           title: 'Overdue Reset',
+          description: 'Ticket for overdue reset test',
+          status: 'TODO',
           priority: 'HIGH',
           type: 'BUG',
           projectId,
@@ -476,6 +484,8 @@ describe('IssueFlow API (e2e)', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
           title: 'Blocker',
+          description: 'Blocker ticket for dependency test',
+          status: 'TODO',
           priority: 'HIGH',
           type: 'BUG',
           projectId,
@@ -488,6 +498,8 @@ describe('IssueFlow API (e2e)', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
           title: 'Blocked Ticket',
+          description: 'Ticket blocked by the blocker',
+          status: 'TODO',
           priority: 'MEDIUM',
           type: 'FEATURE',
           projectId,
@@ -541,6 +553,8 @@ describe('IssueFlow API (e2e)', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
           title: 'Other',
+          description: 'Cross-project ticket for dependency test',
+          status: 'TODO',
           priority: 'LOW',
           type: 'BUG',
           projectId: otherProj.body.id,
@@ -580,6 +594,8 @@ describe('IssueFlow API (e2e)', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
           title: 'Auto Assign Test',
+          description: 'Ticket for auto-assignment test',
+          status: 'TODO',
           priority: 'MEDIUM',
           type: 'FEATURE',
           projectId,

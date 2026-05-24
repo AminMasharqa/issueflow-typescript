@@ -11,7 +11,10 @@ import { MentionsController } from '../mentions/mentions.controller';
 import { AuditLogModule } from '../audit-log/audit-log.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Comment, Mention, Ticket, User]), AuditLogModule],
+  imports: [
+    TypeOrmModule.forFeature([Comment, Mention, Ticket, User]),
+    AuditLogModule,
+  ],
   controllers: [CommentsController, MentionsController],
   providers: [CommentsService, MentionsService],
   exports: [CommentsService, MentionsService],

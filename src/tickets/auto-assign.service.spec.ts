@@ -89,7 +89,10 @@ describe('Auto-Assignment Unit Tests – Phase 13', () => {
       providers: [
         TicketsService,
         { provide: getRepositoryToken(Ticket), useValue: mockTicketsRepo },
-        { provide: getRepositoryToken(TicketDependency), useValue: mockDepsRepo },
+        {
+          provide: getRepositoryToken(TicketDependency),
+          useValue: mockDepsRepo,
+        },
         { provide: getRepositoryToken(Project), useValue: mockProjectsRepo },
         { provide: AuditLogService, useValue: mockAuditLog },
       ],
@@ -106,7 +109,9 @@ describe('Auto-Assignment Unit Tests – Phase 13', () => {
     it('calls the auto-assign query when no assigneeId is provided', async () => {
       projectsRepo.findOne.mockResolvedValue(makeProject());
       ticketsRepo.create.mockReturnValue(makeTicket({ assigneeId: null }));
-      ticketsRepo.save.mockResolvedValue(makeTicket({ id: 'new-id', assigneeId: 'dev-1' }));
+      ticketsRepo.save.mockResolvedValue(
+        makeTicket({ id: 'new-id', assigneeId: 'dev-1' }),
+      );
       ticketsRepo.query.mockResolvedValue([{ id: 'dev-1' }]);
 
       await service.create(BASE_DTO as any, 'actor-1');
@@ -120,7 +125,9 @@ describe('Auto-Assignment Unit Tests – Phase 13', () => {
     it('the auto-assign SQL contains DEVELOPER role filter', async () => {
       projectsRepo.findOne.mockResolvedValue(makeProject());
       ticketsRepo.create.mockReturnValue(makeTicket({ assigneeId: null }));
-      ticketsRepo.save.mockResolvedValue(makeTicket({ id: 'new-id', assigneeId: null }));
+      ticketsRepo.save.mockResolvedValue(
+        makeTicket({ id: 'new-id', assigneeId: null }),
+      );
       ticketsRepo.query.mockResolvedValue([]);
 
       await service.create(BASE_DTO as any, 'actor-1');
@@ -132,7 +139,9 @@ describe('Auto-Assignment Unit Tests – Phase 13', () => {
     it('the auto-assign SQL scopes ticket count to the given project_id via parameter', async () => {
       projectsRepo.findOne.mockResolvedValue(makeProject());
       ticketsRepo.create.mockReturnValue(makeTicket({ assigneeId: null }));
-      ticketsRepo.save.mockResolvedValue(makeTicket({ id: 'new-id', assigneeId: null }));
+      ticketsRepo.save.mockResolvedValue(
+        makeTicket({ id: 'new-id', assigneeId: null }),
+      );
       ticketsRepo.query.mockResolvedValue([]);
 
       await service.create(BASE_DTO as any, 'actor-1');
@@ -182,7 +191,9 @@ describe('Auto-Assignment Unit Tests – Phase 13', () => {
     it('SQL orders by open_count ASC then created_at ASC for tie-breaking', async () => {
       projectsRepo.findOne.mockResolvedValue(makeProject());
       ticketsRepo.create.mockReturnValue(makeTicket({ assigneeId: null }));
-      ticketsRepo.save.mockResolvedValue(makeTicket({ id: 'new-id', assigneeId: null }));
+      ticketsRepo.save.mockResolvedValue(
+        makeTicket({ id: 'new-id', assigneeId: null }),
+      );
       ticketsRepo.query.mockResolvedValue([]);
 
       await service.create(BASE_DTO as any, 'actor-1');
@@ -214,7 +225,9 @@ describe('Auto-Assignment Unit Tests – Phase 13', () => {
       ticketsRepo.save.mockResolvedValue({ ...ticket, id: 'new-id' });
       ticketsRepo.query.mockResolvedValue([]);
 
-      await expect(service.create(BASE_DTO as any, 'actor-1')).resolves.not.toThrow();
+      await expect(
+        service.create(BASE_DTO as any, 'actor-1'),
+      ).resolves.not.toThrow();
     });
   });
 
@@ -237,7 +250,11 @@ describe('Auto-Assignment Unit Tests – Phase 13', () => {
       const ticket = makeTicket({ assigneeId: 'explicit-dev' });
       projectsRepo.findOne.mockResolvedValue(makeProject());
       ticketsRepo.create.mockReturnValue(ticket);
-      ticketsRepo.save.mockResolvedValue({ ...ticket, id: 'new-id', assigneeId: 'explicit-dev' });
+      ticketsRepo.save.mockResolvedValue({
+        ...ticket,
+        id: 'new-id',
+        assigneeId: 'explicit-dev',
+      });
 
       const result = await service.create(dto as any, 'actor-1');
 
@@ -248,7 +265,10 @@ describe('Auto-Assignment Unit Tests – Phase 13', () => {
   // ─── U-AA-07 ─────────────────────────────────────────────────────────────
   describe('U-AA-07: Auto-assignment is not triggered on ticket PATCH', () => {
     it('update() never calls the auto-assign query when updating title', async () => {
-      const ticket = makeTicket({ assigneeId: null, status: TicketStatus.TODO });
+      const ticket = makeTicket({
+        assigneeId: null,
+        status: TicketStatus.TODO,
+      });
       mockManager.findOne.mockResolvedValue(ticket);
 
       await service.update('ticket-1', { title: 'Updated Title' }, 'actor-1');
@@ -257,10 +277,17 @@ describe('Auto-Assignment Unit Tests – Phase 13', () => {
     });
 
     it('update() never calls the auto-assign query when updating status', async () => {
-      const ticket = makeTicket({ assigneeId: null, status: TicketStatus.TODO });
+      const ticket = makeTicket({
+        assigneeId: null,
+        status: TicketStatus.TODO,
+      });
       mockManager.findOne.mockResolvedValue(ticket);
 
-      await service.update('ticket-1', { status: TicketStatus.IN_PROGRESS }, 'actor-1');
+      await service.update(
+        'ticket-1',
+        { status: TicketStatus.IN_PROGRESS },
+        'actor-1',
+      );
 
       expect(ticketsRepo.query).not.toHaveBeenCalled();
     });

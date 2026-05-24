@@ -34,7 +34,9 @@ describe('Audit Log E2E – Phase 06', () => {
         transform: true,
       }),
     );
-    app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
+    app.useGlobalInterceptors(
+      new ClassSerializerInterceptor(app.get(Reflector)),
+    );
     app.useGlobalFilters(new AllExceptionsFilter());
     await app.init();
 
@@ -81,7 +83,8 @@ describe('Audit Log E2E – Phase 06', () => {
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
     const entry = res.body.find(
-      (e: any) => e.entityId === createdTicketId && e.action === 'CREATE_TICKET',
+      (e: any) =>
+        e.entityId === createdTicketId && e.action === 'CREATE_TICKET',
     );
     expect(entry).toBeDefined();
     expect(entry.entityType).toBe('TICKET');

@@ -6,8 +6,16 @@ import * as request from 'supertest';
 import Redis from 'ioredis';
 import { AppModule } from '../../src/app.module';
 import { AllExceptionsFilter } from '../../src/common/filters/all-exceptions.filter';
-import { REDIS_CLIENT, JwtDenyListService } from '../../src/auth/jwt-deny-list.service';
-import { setSeedApp, createAdminUser, createProject, createTicket } from '../SeedHelpers';
+import {
+  REDIS_CLIENT,
+  JwtDenyListService,
+} from '../../src/auth/jwt-deny-list.service';
+import {
+  setSeedApp,
+  createAdminUser,
+  createProject,
+  createTicket,
+} from '../SeedHelpers';
 
 // Shared Redis client on DB 1 — isolated from production DB 0
 let testRedis: Redis;
@@ -25,7 +33,11 @@ async function buildApp(redisOverride?: Redis): Promise<INestApplication> {
 
   const app = moduleFixture.createNestApplication();
   app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
   );
   app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
   app.useGlobalFilters(new AllExceptionsFilter());
@@ -37,7 +49,9 @@ describe('Redis JWT Deny-List Integration – Phase 17', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
-    testRedis = new Redis('redis://localhost:6379/1', { maxRetriesPerRequest: 0 });
+    testRedis = new Redis('redis://localhost:6379/1', {
+      maxRetriesPerRequest: 0,
+    });
     app = await buildApp();
     setSeedApp(app);
   });

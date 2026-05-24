@@ -31,7 +31,9 @@ describe('Auth Guard Sweep E2E – Phase 16', () => {
         transform: true,
       }),
     );
-    app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
+    app.useGlobalInterceptors(
+      new ClassSerializerInterceptor(app.get(Reflector)),
+    );
     app.useGlobalFilters(new AllExceptionsFilter());
     await app.init();
 
@@ -51,7 +53,10 @@ describe('Auth Guard Sweep E2E – Phase 16', () => {
   });
 
   // Helper — fires a request with NO Authorization header and asserts 401
-  async function expectUnauthorized(method: string, path: string): Promise<void> {
+  async function expectUnauthorized(
+    method: string,
+    path: string,
+  ): Promise<void> {
     let req = request(app.getHttpServer())[method.toLowerCase()](path);
 
     // POST /tickets/import needs a multipart body so body-parser doesn't
@@ -66,34 +71,34 @@ describe('Auth Guard Sweep E2E – Phase 16', () => {
 
   // Route table: [id, method, path]
   const routes: [string, string, string][] = [
-    ['E-AUTH-GUARD-01', 'GET',    '/users'],
-    ['E-AUTH-GUARD-02', 'POST',   '/users'],
-    ['E-AUTH-GUARD-03', 'GET',    `/users/${'{userId}'}`],
-    ['E-AUTH-GUARD-04', 'POST',   `/users/update/${'{userId}'}`],
+    ['E-AUTH-GUARD-01', 'GET', '/users'],
+    ['E-AUTH-GUARD-02', 'POST', '/users'],
+    ['E-AUTH-GUARD-03', 'GET', `/users/${'{userId}'}`],
+    ['E-AUTH-GUARD-04', 'POST', `/users/update/${'{userId}'}`],
     ['E-AUTH-GUARD-05', 'DELETE', `/users/${'{userId}'}`],
-    ['E-AUTH-GUARD-06', 'GET',    '/projects'],
-    ['E-AUTH-GUARD-07', 'POST',   '/projects'],
-    ['E-AUTH-GUARD-08', 'GET',    `/projects/${'{projectId}'}`],
-    ['E-AUTH-GUARD-09', 'PATCH',  `/projects/${'{projectId}'}`],
+    ['E-AUTH-GUARD-06', 'GET', '/projects'],
+    ['E-AUTH-GUARD-07', 'POST', '/projects'],
+    ['E-AUTH-GUARD-08', 'GET', `/projects/${'{projectId}'}`],
+    ['E-AUTH-GUARD-09', 'PATCH', `/projects/${'{projectId}'}`],
     ['E-AUTH-GUARD-10', 'DELETE', `/projects/${'{projectId}'}`],
-    ['E-AUTH-GUARD-11', 'GET',    '/tickets'],
-    ['E-AUTH-GUARD-12', 'POST',   '/tickets'],
-    ['E-AUTH-GUARD-13', 'GET',    `/tickets/${'{ticketId}'}`],
-    ['E-AUTH-GUARD-14', 'PATCH',  `/tickets/${'{ticketId}'}`],
+    ['E-AUTH-GUARD-11', 'GET', '/tickets'],
+    ['E-AUTH-GUARD-12', 'POST', '/tickets'],
+    ['E-AUTH-GUARD-13', 'GET', `/tickets/${'{ticketId}'}`],
+    ['E-AUTH-GUARD-14', 'PATCH', `/tickets/${'{ticketId}'}`],
     ['E-AUTH-GUARD-15', 'DELETE', `/tickets/${'{ticketId}'}`],
-    ['E-AUTH-GUARD-16', 'GET',    `/tickets/${'{ticketId}'}/comments`],
-    ['E-AUTH-GUARD-17', 'POST',   `/tickets/${'{ticketId}'}/comments`],
-    ['E-AUTH-GUARD-18', 'GET',    '/audit-logs'],
-    ['E-AUTH-GUARD-19', 'GET',    `/tickets/${'{ticketId}'}/dependencies`],
-    ['E-AUTH-GUARD-20', 'POST',   `/tickets/${'{ticketId}'}/dependencies`],
-    ['E-AUTH-GUARD-21', 'POST',   `/tickets/${'{ticketId}'}/attachments`],
-    ['E-AUTH-GUARD-22', 'GET',    '/tickets/export'],
-    ['E-AUTH-GUARD-23', 'POST',   '/tickets/import'],
-    ['E-AUTH-GUARD-24', 'GET',    '/tickets/deleted'],
-    ['E-AUTH-GUARD-25', 'GET',    '/projects/deleted'],
-    ['E-AUTH-GUARD-26', 'GET',    `/users/${'{userId}'}/mentions`],
-    ['E-AUTH-GUARD-27', 'GET',    `/projects/${'{projectId}'}/workload`],
-    ['E-AUTH-GUARD-28', 'GET',    '/auth/me'],
+    ['E-AUTH-GUARD-16', 'GET', `/tickets/${'{ticketId}'}/comments`],
+    ['E-AUTH-GUARD-17', 'POST', `/tickets/${'{ticketId}'}/comments`],
+    ['E-AUTH-GUARD-18', 'GET', '/audit-logs'],
+    ['E-AUTH-GUARD-19', 'GET', `/tickets/${'{ticketId}'}/dependencies`],
+    ['E-AUTH-GUARD-20', 'POST', `/tickets/${'{ticketId}'}/dependencies`],
+    ['E-AUTH-GUARD-21', 'POST', `/tickets/${'{ticketId}'}/attachments`],
+    ['E-AUTH-GUARD-22', 'GET', '/tickets/export'],
+    ['E-AUTH-GUARD-23', 'POST', '/tickets/import'],
+    ['E-AUTH-GUARD-24', 'GET', '/tickets/deleted'],
+    ['E-AUTH-GUARD-25', 'GET', '/projects/deleted'],
+    ['E-AUTH-GUARD-26', 'GET', `/users/${'{userId}'}/mentions`],
+    ['E-AUTH-GUARD-27', 'GET', `/projects/${'{projectId}'}/workload`],
+    ['E-AUTH-GUARD-28', 'GET', '/auth/me'],
   ];
 
   it.each(routes)(

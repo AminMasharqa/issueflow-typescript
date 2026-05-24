@@ -62,7 +62,9 @@ describe('Dependencies E2E – Phase 07', () => {
         transform: true,
       }),
     );
-    app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
+    app.useGlobalInterceptors(
+      new ClassSerializerInterceptor(app.get(Reflector)),
+    );
     app.useGlobalFilters(new AllExceptionsFilter());
     await app.init();
 

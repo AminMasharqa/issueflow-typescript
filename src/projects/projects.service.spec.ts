@@ -100,7 +100,9 @@ describe('ProjectsService', () => {
   it('U-PROJ-03: findOne() throws NotFoundException for missing project', async () => {
     projectRepo.findOne.mockResolvedValue(null);
 
-    await expect(service.findOne('missing-uuid')).rejects.toThrow(NotFoundException);
+    await expect(service.findOne('missing-uuid')).rejects.toThrow(
+      NotFoundException,
+    );
     expect(projectRepo.findOne).toHaveBeenCalledWith({
       where: { id: 'missing-uuid', deletedAt: IsNull() },
     });
@@ -131,7 +133,9 @@ describe('ProjectsService', () => {
     // After soft delete, findAll() filters it out via deletedAt IS NULL
     projectRepo.find.mockResolvedValue([]); // repo returns nothing for this project
     const all = await service.findAll();
-    expect(projectRepo.find).toHaveBeenCalledWith({ where: { deletedAt: IsNull() } });
+    expect(projectRepo.find).toHaveBeenCalledWith({
+      where: { deletedAt: IsNull() },
+    });
     expect(all).toHaveLength(0);
   });
 });

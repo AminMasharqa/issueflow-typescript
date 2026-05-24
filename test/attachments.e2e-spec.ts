@@ -31,8 +31,8 @@ const mockStorageService = {
 // ── PNG 1×1 pixel – valid magic bytes + minimal IHDR so the service is happy ─
 // Full minimal PNG (67 bytes)
 const MINIMAL_PNG = Buffer.from(
-  '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a'
-  + '49444154789c6260000000020001e221bc330000000049454e44ae426082',
+  '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a' +
+    '49444154789c6260000000020001e221bc330000000049454e44ae426082',
   'hex',
 );
 
@@ -60,7 +60,9 @@ describe('Attachments E2E – Phase 08', () => {
         transform: true,
       }),
     );
-    app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
+    app.useGlobalInterceptors(
+      new ClassSerializerInterceptor(app.get(Reflector)),
+    );
     app.useGlobalFilters(new AllExceptionsFilter());
     await app.init();
 
@@ -83,7 +85,10 @@ describe('Attachments E2E – Phase 08', () => {
     const res = await request(app.getHttpServer())
       .post(`/tickets/${ticketId}/attachments`)
       .set('Authorization', `Bearer ${adminToken}`)
-      .attach('file', MINIMAL_PNG, { filename: 'test.png', contentType: 'image/png' });
+      .attach('file', MINIMAL_PNG, {
+        filename: 'test.png',
+        contentType: 'image/png',
+      });
 
     expect(res.status).toBe(200);
     expect(res.body.id).toBeDefined();
@@ -100,7 +105,10 @@ describe('Attachments E2E – Phase 08', () => {
     const res = await request(app.getHttpServer())
       .post(`/tickets/${ticketId}/attachments`)
       .set('Authorization', `Bearer ${adminToken}`)
-      .attach('file', oversized, { filename: 'big.bin', contentType: 'image/png' });
+      .attach('file', oversized, {
+        filename: 'big.bin',
+        contentType: 'image/png',
+      });
 
     // Multer signals LIMIT_FILE_SIZE as 400 via AllExceptionsFilter; some
     // HTTP-layer implementations return 413 before multer processes the body.
@@ -130,7 +138,10 @@ describe('Attachments E2E – Phase 08', () => {
     const res = await request(app.getHttpServer())
       .post(`/tickets/${missingTicketId}/attachments`)
       .set('Authorization', `Bearer ${adminToken}`)
-      .attach('file', MINIMAL_PNG, { filename: 'test.png', contentType: 'image/png' });
+      .attach('file', MINIMAL_PNG, {
+        filename: 'test.png',
+        contentType: 'image/png',
+      });
 
     expect(res.status).toBe(404);
   });

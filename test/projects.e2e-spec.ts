@@ -21,9 +21,15 @@ describe('Projects E2E – Phase 03', () => {
 
     app = moduleFixture.createNestApplication();
     app.useGlobalPipes(
-      new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
     );
-    app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
+    app.useGlobalInterceptors(
+      new ClassSerializerInterceptor(app.get(Reflector)),
+    );
     app.useGlobalFilters(new AllExceptionsFilter());
     await app.init();
 
@@ -42,7 +48,11 @@ describe('Projects E2E – Phase 03', () => {
     const res = await request(app.getHttpServer())
       .post('/projects')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ name: `Proj ${RUN_ID}`, description: 'A test project', ownerId: adminId });
+      .send({
+        name: `Proj ${RUN_ID}`,
+        description: 'A test project',
+        ownerId: adminId,
+      });
 
     expect(res.status).toBe(200);
     expect(res.body.id).toBeDefined();
@@ -67,7 +77,10 @@ describe('Projects E2E – Phase 03', () => {
     const res = await request(app.getHttpServer())
       .post('/projects')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ name: 'Ghost Project', ownerId: '00000000-0000-4000-8000-000000000099' });
+      .send({
+        name: 'Ghost Project',
+        ownerId: '00000000-0000-4000-8000-000000000099',
+      });
 
     expect(res.status).toBe(404);
   });

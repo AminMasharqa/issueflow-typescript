@@ -4,7 +4,12 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { CommentsService } from './comments.service';
 import { Comment } from '../entities/comment.entity';
-import { Ticket, TicketStatus, TicketPriority, TicketType } from '../entities/ticket.entity';
+import {
+  Ticket,
+  TicketStatus,
+  TicketPriority,
+  TicketType,
+} from '../entities/ticket.entity';
 import { AuditLogService } from '../audit-log/audit-log.service';
 import { MentionsService } from '../mentions/mentions.service';
 
@@ -94,7 +99,11 @@ describe('CommentsService', () => {
 
   describe('U-COMM-01: create() links comment to ticket and authorId', () => {
     it('returns a comment with the correct ticketId and authorId', async () => {
-      const saved = makeComment({ id: 'new-c', ticketId: 'ticket-1', authorId: 'user-1' });
+      const saved = makeComment({
+        id: 'new-c',
+        ticketId: 'ticket-1',
+        authorId: 'user-1',
+      });
       ticketsRepo.findOne.mockResolvedValue(makeTicket());
       commentsRepo.create.mockReturnValue(saved);
       commentsRepo.save.mockResolvedValue(saved);

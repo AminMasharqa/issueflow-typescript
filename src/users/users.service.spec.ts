@@ -141,7 +141,10 @@ describe('UsersService', () => {
   // U-USER-06
   it('U-USER-06: update() patches only provided fields', async () => {
     const admin = makeAdminUser();
-    const existingUser = makeUser({ fullName: 'Old Name', role: UserRole.DEVELOPER });
+    const existingUser = makeUser({
+      fullName: 'Old Name',
+      role: UserRole.DEVELOPER,
+    });
     repo.findOne.mockResolvedValue(existingUser);
     repo.save.mockImplementation(async (u: User) => u);
 
@@ -158,7 +161,7 @@ describe('UsersService', () => {
     const targetUser = makeUser({ id: 'target-uuid' });
     repo.findOne
       .mockResolvedValueOnce(targetUser) // first findOne in remove() → found
-      .mockResolvedValueOnce(null);       // follow-up findOne → gone
+      .mockResolvedValueOnce(null); // follow-up findOne → gone
     repo.remove.mockResolvedValue(undefined);
 
     await service.remove(targetUser.id, admin);
@@ -166,6 +169,8 @@ describe('UsersService', () => {
     expect(repo.remove).toHaveBeenCalledWith(targetUser);
 
     // Follow-up findOne should now throw NotFoundException
-    await expect(service.findOne(targetUser.id)).rejects.toThrow(NotFoundException);
+    await expect(service.findOne(targetUser.id)).rejects.toThrow(
+      NotFoundException,
+    );
   });
 });

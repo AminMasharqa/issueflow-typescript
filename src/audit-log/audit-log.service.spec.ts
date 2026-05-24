@@ -159,10 +159,9 @@ describe('AuditLogService – Phase 06', () => {
 
       const results = await service.findAll({ entityType: 'PROJECT' });
 
-      expect(qb.andWhere).toHaveBeenCalledWith(
-        'a.entity_type = :entityType',
-        { entityType: 'PROJECT' },
-      );
+      expect(qb.andWhere).toHaveBeenCalledWith('a.entity_type = :entityType', {
+        entityType: 'PROJECT',
+      });
       expect(results).toHaveLength(1);
       expect(results[0].entityType).toBe('PROJECT');
     });
@@ -178,10 +177,9 @@ describe('AuditLogService – Phase 06', () => {
 
       const results = await service.findAll({ entityId: 'project-abc' });
 
-      expect(qb.andWhere).toHaveBeenCalledWith(
-        'a.entity_id = :entityId',
-        { entityId: 'project-abc' },
-      );
+      expect(qb.andWhere).toHaveBeenCalledWith('a.entity_id = :entityId', {
+        entityId: 'project-abc',
+      });
       expect(results).toHaveLength(1);
       expect(results[0].entityId).toBe('project-abc');
     });

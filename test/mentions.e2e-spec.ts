@@ -31,9 +31,15 @@ describe('Mentions E2E – Phase 11', () => {
 
     app = moduleFixture.createNestApplication();
     app.useGlobalPipes(
-      new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
     );
-    app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
+    app.useGlobalInterceptors(
+      new ClassSerializerInterceptor(app.get(Reflector)),
+    );
     app.useGlobalFilters(new AllExceptionsFilter());
     await app.init();
 
@@ -61,7 +67,10 @@ describe('Mentions E2E – Phase 11', () => {
     const createRes = await request(app.getHttpServer())
       .post(`/tickets/${ticketId}/comments`)
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ content: `Hey @${devUsername} please review this`, authorId: adminId });
+      .send({
+        content: `Hey @${devUsername} please review this`,
+        authorId: adminId,
+      });
 
     expect(createRes.status).toBe(200);
     commentIdForUpdate = createRes.body.id as string;

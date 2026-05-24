@@ -1,9 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import {
-  BadRequestException,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { FindOperator, IsNull } from 'typeorm';
 import { TicketsService } from './tickets.service';
 import {
@@ -82,8 +79,14 @@ describe('TicketsService – Soft Delete & Restore (Phase 10)', () => {
       providers: [
         TicketsService,
         { provide: getRepositoryToken(Ticket), useValue: mockTicketsRepo },
-        { provide: getRepositoryToken(TicketDependency), useValue: { find: jest.fn() } },
-        { provide: getRepositoryToken(Project), useValue: { findOne: jest.fn() } },
+        {
+          provide: getRepositoryToken(TicketDependency),
+          useValue: { find: jest.fn() },
+        },
+        {
+          provide: getRepositoryToken(Project),
+          useValue: { findOne: jest.fn() },
+        },
         { provide: AuditLogService, useValue: { log: jest.fn() } },
       ],
     }).compile();

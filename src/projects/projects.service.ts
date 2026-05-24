@@ -1,4 +1,8 @@
-﻿import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+﻿import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { Project } from '../entities/project.entity';
@@ -21,7 +25,9 @@ export class ProjectsService {
     dto: CreateProjectDto,
     actorId: string | null = null,
   ): Promise<Project> {
-    const owner = await this.usersRepository.findOne({ where: { id: dto.ownerId } });
+    const owner = await this.usersRepository.findOne({
+      where: { id: dto.ownerId },
+    });
     if (!owner) throw new NotFoundException(`User ${dto.ownerId} not found`);
 
     const project = this.projectsRepository.create({

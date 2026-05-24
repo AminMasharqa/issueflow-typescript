@@ -35,7 +35,7 @@ export class StorageService implements OnModuleInit {
       config.get<string>('PRESIGN_EXPIRES_SECONDS', '900'),
       10,
     );
-  this.useServerSideEncryption =
+    this.useServerSideEncryption =
       config.get<string>('S3_SSE_ENABLED', 'false') === 'true';
   }
 

@@ -85,7 +85,10 @@ describe('Concurrency Guards – TicketsService (Unit)', () => {
           provide: getRepositoryToken(TicketDependency),
           useValue: { find: jest.fn().mockResolvedValue([]) },
         },
-        { provide: getRepositoryToken(Project), useValue: { findOne: jest.fn() } },
+        {
+          provide: getRepositoryToken(Project),
+          useValue: { findOne: jest.fn() },
+        },
         { provide: AuditLogService, useValue: { log: jest.fn() } },
       ],
     }).compile();
@@ -163,7 +166,10 @@ describe('Concurrency Guards – CommentsService (Unit)', () => {
             remove: jest.fn(),
           },
         },
-        { provide: getRepositoryToken(Ticket), useValue: { findOne: jest.fn() } },
+        {
+          provide: getRepositoryToken(Ticket),
+          useValue: { findOne: jest.fn() },
+        },
         { provide: DataSource, useValue: mockDataSource },
         {
           provide: MentionsService,

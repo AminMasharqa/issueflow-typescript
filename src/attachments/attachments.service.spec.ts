@@ -3,7 +3,12 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { AttachmentsService, MAX_FILE_SIZE } from './attachments.service';
 import { Attachment } from '../entities/attachment.entity';
-import { Ticket, TicketPriority, TicketStatus, TicketType } from '../entities/ticket.entity';
+import {
+  Ticket,
+  TicketPriority,
+  TicketStatus,
+  TicketType,
+} from '../entities/ticket.entity';
 import { AuditLogService } from '../audit-log/audit-log.service';
 import { StorageService } from '../storage/storage.service';
 
@@ -20,7 +25,9 @@ const JPEG_BUFFER = Buffer.from([
 ]);
 
 /** %PDF-1.4 */
-const PDF_BUFFER = Buffer.from([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]);
+const PDF_BUFFER = Buffer.from([
+  0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34,
+]);
 
 const TEXT_BUFFER = Buffer.from('Hello, world!');
 
@@ -83,9 +90,19 @@ function makeAttachment(overrides: Partial<Attachment> = {}): Attachment {
 
 describe('AttachmentsService – Phase 08', () => {
   let service: AttachmentsService;
-  let attachmentsRepo: { create: jest.Mock; save: jest.Mock; findOne: jest.Mock; find: jest.Mock; remove: jest.Mock };
+  let attachmentsRepo: {
+    create: jest.Mock;
+    save: jest.Mock;
+    findOne: jest.Mock;
+    find: jest.Mock;
+    remove: jest.Mock;
+  };
   let ticketsRepo: { findOne: jest.Mock };
-  let storageService: { upload: jest.Mock; getPresignedUrl: jest.Mock; delete: jest.Mock };
+  let storageService: {
+    upload: jest.Mock;
+    getPresignedUrl: jest.Mock;
+    delete: jest.Mock;
+  };
   let auditLog: { log: jest.Mock };
 
   beforeEach(async () => {
@@ -99,7 +116,9 @@ describe('AttachmentsService – Phase 08', () => {
     ticketsRepo = { findOne: jest.fn() };
     storageService = {
       upload: jest.fn().mockResolvedValue(undefined),
-      getPresignedUrl: jest.fn().mockResolvedValue('https://example.com/presigned'),
+      getPresignedUrl: jest
+        .fn()
+        .mockResolvedValue('https://example.com/presigned'),
       delete: jest.fn().mockResolvedValue(undefined),
     };
     auditLog = { log: jest.fn().mockResolvedValue(undefined) };
@@ -145,10 +164,15 @@ describe('AttachmentsService – Phase 08', () => {
   // ── U-ATT-02: upload() accepts image/jpeg ────────────────────────────────
   it('U-ATT-02: create() accepts image/jpeg', async () => {
     seedTicket();
-    const att = makeAttachment({ contentType: 'image/jpeg', filename: 'test.jpeg' });
+    const att = makeAttachment({
+      contentType: 'image/jpeg',
+      filename: 'test.jpeg',
+    });
     seedSave(att);
 
-    const file = makeFile('image/jpeg', JPEG_BUFFER, { originalname: 'test.jpeg' });
+    const file = makeFile('image/jpeg', JPEG_BUFFER, {
+      originalname: 'test.jpeg',
+    });
     const result = await service.create('ticket-1', file, 'admin-1');
 
     expect(result.contentType).toBe('image/jpeg');
@@ -158,10 +182,15 @@ describe('AttachmentsService – Phase 08', () => {
   // ── U-ATT-03: upload() accepts application/pdf ───────────────────────────
   it('U-ATT-03: create() accepts application/pdf', async () => {
     seedTicket();
-    const att = makeAttachment({ contentType: 'application/pdf', filename: 'test.pdf' });
+    const att = makeAttachment({
+      contentType: 'application/pdf',
+      filename: 'test.pdf',
+    });
     seedSave(att);
 
-    const file = makeFile('application/pdf', PDF_BUFFER, { originalname: 'test.pdf' });
+    const file = makeFile('application/pdf', PDF_BUFFER, {
+      originalname: 'test.pdf',
+    });
     const result = await service.create('ticket-1', file, 'admin-1');
 
     expect(result.contentType).toBe('application/pdf');
@@ -171,10 +200,15 @@ describe('AttachmentsService – Phase 08', () => {
   // ── U-ATT-04: upload() accepts text/plain ────────────────────────────────
   it('U-ATT-04: create() accepts text/plain', async () => {
     seedTicket();
-    const att = makeAttachment({ contentType: 'text/plain', filename: 'test.txt' });
+    const att = makeAttachment({
+      contentType: 'text/plain',
+      filename: 'test.txt',
+    });
     seedSave(att);
 
-    const file = makeFile('text/plain', TEXT_BUFFER, { originalname: 'test.txt' });
+    const file = makeFile('text/plain', TEXT_BUFFER, {
+      originalname: 'test.txt',
+    });
     const result = await service.create('ticket-1', file, 'admin-1');
 
     expect(result.contentType).toBe('text/plain');
@@ -185,9 +219,13 @@ describe('AttachmentsService – Phase 08', () => {
   it('U-ATT-05: create() rejects application/zip with BadRequestException', async () => {
     seedTicket();
     const zipBuffer = Buffer.from([0x50, 0x4b, 0x03, 0x04]); // ZIP magic bytes
-    const file = makeFile('application/zip', zipBuffer, { originalname: 'archive.zip' });
+    const file = makeFile('application/zip', zipBuffer, {
+      originalname: 'archive.zip',
+    });
 
-    await expect(service.create('ticket-1', file)).rejects.toThrow(BadRequestException);
+    await expect(service.create('ticket-1', file)).rejects.toThrow(
+      BadRequestException,
+    );
     expect(storageService.upload).not.toHaveBeenCalled();
   });
 
@@ -197,9 +235,13 @@ describe('AttachmentsService – Phase 08', () => {
     const oversizeBuffer = Buffer.alloc(MAX_FILE_SIZE + 100);
     // Put PNG magic bytes at the start so MIME check passes — only size check should trigger
     PNG_BUFFER.copy(oversizeBuffer);
-    const file = makeFile('image/png', oversizeBuffer, { size: MAX_FILE_SIZE + 100 });
+    const file = makeFile('image/png', oversizeBuffer, {
+      size: MAX_FILE_SIZE + 100,
+    });
 
-    await expect(service.create('ticket-1', file)).rejects.toThrow(BadRequestException);
+    await expect(service.create('ticket-1', file)).rejects.toThrow(
+      BadRequestException,
+    );
     expect(storageService.upload).not.toHaveBeenCalled();
   });
 
@@ -208,9 +250,13 @@ describe('AttachmentsService – Phase 08', () => {
     seedTicket();
     const oversizeBuffer = Buffer.alloc(MAX_FILE_SIZE + 1);
     PNG_BUFFER.copy(oversizeBuffer);
-    const file = makeFile('image/png', oversizeBuffer, { size: MAX_FILE_SIZE + 1 });
+    const file = makeFile('image/png', oversizeBuffer, {
+      size: MAX_FILE_SIZE + 1,
+    });
 
-    await expect(service.create('ticket-1', file)).rejects.toThrow(BadRequestException);
+    await expect(service.create('ticket-1', file)).rejects.toThrow(
+      BadRequestException,
+    );
     expect(storageService.upload).not.toHaveBeenCalled();
   });
 
@@ -244,7 +290,10 @@ describe('AttachmentsService – Phase 08', () => {
       'DELETE_ATTACHMENT',
       'ATTACHMENT',
       'att-1',
-      expect.objectContaining({ ticketId: att.ticketId, filename: att.filename }),
+      expect.objectContaining({
+        ticketId: att.ticketId,
+        filename: att.filename,
+      }),
     );
   });
 
@@ -252,7 +301,9 @@ describe('AttachmentsService – Phase 08', () => {
   it('remove() throws NotFoundException when attachment does not exist', async () => {
     attachmentsRepo.findOne.mockResolvedValue(null);
 
-    await expect(service.remove('missing-att')).rejects.toThrow(NotFoundException);
+    await expect(service.remove('missing-att')).rejects.toThrow(
+      NotFoundException,
+    );
     expect(storageService.delete).not.toHaveBeenCalled();
   });
 });

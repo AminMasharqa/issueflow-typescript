@@ -26,9 +26,15 @@ describe('Workload API E2E – Phase 14', () => {
 
     app = moduleFixture.createNestApplication();
     app.useGlobalPipes(
-      new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
     );
-    app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
+    app.useGlobalInterceptors(
+      new ClassSerializerInterceptor(app.get(Reflector)),
+    );
     app.useGlobalFilters(new AllExceptionsFilter());
     await app.init();
 
@@ -63,7 +69,11 @@ describe('Workload API E2E – Phase 14', () => {
     expect(Array.isArray(res.body)).toBe(true);
 
     // Find our two devs in the response
-    const entries = res.body as Array<{ userId: string; username: string; openTicketCount: number }>;
+    const entries = res.body as Array<{
+      userId: string;
+      username: string;
+      openTicketCount: number;
+    }>;
     const entry0 = entries.find((e) => e.userId === dev0.user.id);
     const entry2 = entries.find((e) => e.userId === dev2.user.id);
 
@@ -102,7 +112,10 @@ describe('Workload API E2E – Phase 14', () => {
       .set('Authorization', `Bearer ${adminToken}`);
 
     expect(res.status).toBe(200);
-    const entries = res.body as Array<{ userId: string; openTicketCount: number }>;
+    const entries = res.body as Array<{
+      userId: string;
+      openTicketCount: number;
+    }>;
 
     const entry = entries.find((e) => e.userId === dev.user.id);
     expect(entry).toBeDefined();

@@ -12,7 +12,11 @@ import {
   createProject,
   createTicket,
 } from './SeedHelpers';
-import { TicketStatus, TicketPriority, TicketType } from '../src/entities/ticket.entity';
+import {
+  TicketStatus,
+  TicketPriority,
+  TicketType,
+} from '../src/entities/ticket.entity';
 
 const RUN_ID = Date.now().toString(36);
 
@@ -29,9 +33,15 @@ describe('Tickets E2E – Phase 04', () => {
 
     app = moduleFixture.createNestApplication();
     app.useGlobalPipes(
-      new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
     );
-    app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
+    app.useGlobalInterceptors(
+      new ClassSerializerInterceptor(app.get(Reflector)),
+    );
     app.useGlobalFilters(new AllExceptionsFilter());
     await app.init();
 
@@ -164,7 +174,7 @@ describe('Tickets E2E – Phase 04', () => {
   });
 
   // ── E-TICK-07 ────────────────────────────────────────────────────────────────
-  it('E-TICK-07: GET /tickets?projectId returns only that project\'s tickets', async () => {
+  it("E-TICK-07: GET /tickets?projectId returns only that project's tickets", async () => {
     // Create a second project with a ticket; the main project should not include it
     const otherProject = await createProject(adminToken);
     await createTicket(adminToken, otherProject.id);

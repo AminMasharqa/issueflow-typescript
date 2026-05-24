@@ -29,9 +29,15 @@ describe('Auto-Assignment E2E – Phase 13', () => {
 
     app = moduleFixture.createNestApplication();
     app.useGlobalPipes(
-      new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
     );
-    app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
+    app.useGlobalInterceptors(
+      new ClassSerializerInterceptor(app.get(Reflector)),
+    );
     app.useGlobalFilters(new AllExceptionsFilter());
     await app.init();
 
@@ -143,7 +149,9 @@ describe('Auto-Assignment E2E – Phase 13', () => {
 
     // Load heavyDev with 5 open tickets in this project — ensuring they are clearly the heaviest
     for (let i = 0; i < 5; i++) {
-      await createTicket(adminToken, project.id, { assigneeId: heavyDev.user.id });
+      await createTicket(adminToken, project.id, {
+        assigneeId: heavyDev.user.id,
+      });
     }
 
     // Create the auto-assign ticket — heavyDev must NOT be selected (5 > 0)

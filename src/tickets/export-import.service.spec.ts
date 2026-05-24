@@ -57,7 +57,9 @@ describe('TicketsService – Export & Import (Phase 09)', () => {
 
     const mockTicketsRepo = {
       create: jest.fn().mockImplementation((dto) => ({ ...dto })),
-      save: jest.fn().mockImplementation(async (e: any) => ({ id: 'new-id', ...e })),
+      save: jest
+        .fn()
+        .mockImplementation(async (e: any) => ({ id: 'new-id', ...e })),
       findOne: jest.fn(),
       find: jest.fn(),
       query: jest.fn().mockResolvedValue([]),
@@ -75,7 +77,10 @@ describe('TicketsService – Export & Import (Phase 09)', () => {
       providers: [
         TicketsService,
         { provide: getRepositoryToken(Ticket), useValue: mockTicketsRepo },
-        { provide: getRepositoryToken(TicketDependency), useValue: mockDepsRepo },
+        {
+          provide: getRepositoryToken(TicketDependency),
+          useValue: mockDepsRepo,
+        },
         { provide: getRepositoryToken(Project), useValue: mockProjectsRepo },
         { provide: AuditLogService, useValue: mockAuditLog },
       ],
@@ -128,7 +133,9 @@ describe('TicketsService – Export & Import (Phase 09)', () => {
 
   describe('U-EXP-03: CSV correctly escapes commas inside field values', () => {
     it('wraps a title containing a comma in double-quotes', async () => {
-      ticketsRepo.find.mockResolvedValue([makeTicket({ title: 'Hello, World' })]);
+      ticketsRepo.find.mockResolvedValue([
+        makeTicket({ title: 'Hello, World' }),
+      ]);
 
       const csv = await service.exportCsv('project-1');
       const dataRow = csv.split('\n')[1];
@@ -141,7 +148,9 @@ describe('TicketsService – Export & Import (Phase 09)', () => {
 
   describe('U-EXP-04: CSV correctly escapes double-quotes inside field values', () => {
     it('doubles internal double-quotes per RFC 4180', async () => {
-      ticketsRepo.find.mockResolvedValue([makeTicket({ title: 'Say "hello" now' })]);
+      ticketsRepo.find.mockResolvedValue([
+        makeTicket({ title: 'Say "hello" now' }),
+      ]);
 
       const csv = await service.exportCsv('project-1');
       const dataRow = csv.split('\n')[1];

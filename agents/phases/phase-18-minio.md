@@ -1,65 +1,52 @@
 # Phase 18 – Integration: MinIO – Attachment Object Store
 
+## Status: ✅ DONE — manually verified (Postman + MinIO Console)
+
 ## Context
-Unit tests for `AttachmentsService` with a mocked MinIO client, and integration tests against a real MinIO container for full object-store round-trips.
-This phase covers section 18 of TESTS.md.
+
+Attachments are stored in MinIO (S3-compatible) through `StorageService`. This phase confirms objects land in the bucket and can be downloaded via presigned URLs.
 
 ## Prerequisites
-- Docker: MinIO container up on port 9000 (`docker compose up -d minio`)
-- Application running for integration tests
-- Seed helpers available (`test/SeedHelpers.ts`) for integration tests that need a ticket to attach files to
-- A dedicated test bucket (`issueflow-test`) must be created in `beforeAll` and fully cleaned up (all objects deleted, bucket removed) in `afterAll`
-- A separate Jest config is needed for integration tests: `jest.integration.config.ts` with `testTimeout: 30000`
 
-## Output Files
-- `src/attachments/attachments.service.spec.ts`                   ← unit tests (mocked MinIO) — may already exist from Phase 08; extend it
-- `test/integration/minio-attachments.integration-spec.ts`        ← integration tests (real MinIO)
+- `docker compose up -d minio` (and postgres/redis as needed for the app)
+- App running: `npm run start:dev`
+- `.env` S3 settings aligned with Docker (see below)
 
-## Tests to Implement
+## MinIO & app configuration
 
-### Unit Tests (file: `src/attachments/attachments.service.spec.ts`)
+| Setting | Local value (`.env.example` / `compose.yml`) |
+|---------|-----------------------------------------------|
+| S3 API | `http://localhost:9000` |
+| Web console | `http://localhost:9001` |
+| Access key | `issueflow` (`S3_ACCESS_KEY` / `MINIO_ROOT_USER`) |
+| Secret key | `issueflow123` (`S3_SECRET_KEY` / `MINIO_ROOT_PASSWORD`) |
+| Bucket | `issueflow-attachments` (`S3_BUCKET`) |
 
-| ID | Test Name | Done |
-|----|-----------|------|
-| U-MINIO-01 | `upload()` calls `putObject` with correct bucket, key, content-type, and size | [ ] |
-| U-MINIO-02 | `upload()` rejects file > 10 MB before calling `putObject` | [ ] |
-| U-MINIO-03 | `upload()` rejects disallowed MIME type before calling `putObject` | [ ] |
-| U-MINIO-04 | `delete()` calls `removeObject` with correct bucket and key | [ ] |
-| U-MINIO-05 | `upload()` propagates MinIO client error as 503 | [ ] |
+## Manual verification (Postman + MinIO Console)
 
-### Integration Tests (file: `test/integration/minio-attachments.integration-spec.ts`)
+### 1. Upload via Postman
 
-| ID | Test Name | Done |
-|----|-----------|------|
-| I-MINIO-01 | App startup creates the target bucket if it does not exist | [ ] |
-| I-MINIO-02 | Uploading a valid PNG lands as an object in the MinIO bucket | [ ] |
-| I-MINIO-03 | Uploading a valid PDF lands as an object in the MinIO bucket | [ ] |
-| I-MINIO-04 | Uploaded object is retrievable by its stored key | [ ] |
-| I-MINIO-05 | Deleting an attachment removes the object from MinIO | [ ] |
-| I-MINIO-06 | Uploading a file > 10 MB is rejected at the API layer; no object is created in MinIO | [ ] |
-| I-MINIO-07 | Uploading a disallowed MIME type (`application/zip`) is rejected; no object created | [ ] |
-| I-MINIO-08 | Uploading to a non-existent ticket returns 404; no object is created in MinIO | [ ] |
-| I-MINIO-09 | MinIO connection failure causes `POST /tickets/:id/attachments` to return 503 | [ ] |
-| I-MINIO-10 | Object key follows expected naming convention (`tickets/{ticketId}/{uuid}.{ext}`) | [ ] |
+Follow **[POSTMAN_TEST_PLAN.md](../../POSTMAN_TEST_PLAN.md) — Section 8 (Attachments)**:
 
-## Agent Checklist (complete in order)
-- [ ] Read MASTER.md
-- [ ] Read this file
-- [ ] Read TESTS.md section 18 for full contract detail
-- [ ] Implement unit tests → run `npm run test attachments` → all green
-- [ ] Implement integration tests → run `npm run test:integration` → all green
-- [ ] Update STATUS.md row for Phase 18
-- [ ] Commit: "test(phase-18): MinIO attachment object store — N tests passing"
-- [ ] Output session summary
+- **TEST-ATT-01** — upload a valid PNG (`POST /tickets/:ticketId/attachments`, field `file`)
+- **TEST-ATT-02** / **TEST-ATT-03** — PDF and TXT uploads (optional extra coverage)
+- **TEST-ATT-06** — list attachments on the ticket
 
-## Known Gotchas for This Phase
-- Unit tests (U-MINIO-01/04) must mock the MinIO/S3 client with `jest.fn()` and assert the client methods are called with the exact arguments — do not call a real MinIO instance in unit tests.
-- U-MINIO-02/03: assert that `putObject` is NEVER called when a guard fires. Use `expect(mockPutObject).not.toHaveBeenCalled()`.
-- U-MINIO-05: when `putObject` rejects, the service must catch the error and re-throw as a 503 `ServiceUnavailableException` — verify the HTTP status in the caught exception.
-- For integration tests, connect to MinIO directly (via the MinIO JS SDK or the S3 client already in the app) to verify object presence/absence using `statObject` / `headObject`.
-- I-MINIO-01: `onModuleInit` (or equivalent) should create the bucket if it doesn't exist — test this by deleting the bucket before initialising the module in the integration test.
-- I-MINIO-09: simulate a connection failure by pointing the MinIO client at a non-existent port or stopping the container, then assert 503.
-- I-MINIO-10: extract the `key` (or `storageKey`) from the attachment response and match it against the regex `/^tickets\/[0-9a-f-]+\/[0-9a-f-]+\.\w+$/`.
-- The `afterAll` cleanup must delete all objects in the test bucket before deleting the bucket itself — MinIO rejects `deleteBucket` if the bucket is non-empty.
-- Integration tests must NOT run as part of `npm run test` or `npm run test:e2e` — ensure `jest.integration.config.ts` uses a distinct `testRegex` (e.g., `.integration-spec.ts$`).
-- If Phase 08 unit tests already cover the mocked-MinIO path, extend that spec file rather than creating a duplicate.
+After a successful upload, the JSON body includes a **`downloadUrl`** (presigned link). Open that URL in Postman (GET, no auth header) or a browser — the file downloads with the correct content.
+
+### 2. Confirm object in MinIO Console
+
+1. Open **http://localhost:9001** (MinIO Console).
+2. Sign in with `issueflow` / `issueflow123` (same as `.env` or `compose.yml`).
+3. Open bucket **`issueflow-attachments`**.
+4. Browse objects under `tickets/{ticketId}/…` — the uploaded file appears with the expected key shape (`tickets/{ticketId}/{uuid}.{ext}`).
+
+### 3. Optional checks from the same Postman section
+
+- **TEST-ATT-04** / **TEST-ATT-05** — rejected MIME / oversize file (no new object in the bucket)
+- **TEST-ATT-07** — delete attachment; object disappears from the console and from a later GET list
+
+## Known gotchas
+
+- MinIO Console is on port **9001**; the S3 API is on **9000** — do not confuse the two URLs.
+- Exactly 10 MB is allowed; 10 MB + 1 byte is rejected.

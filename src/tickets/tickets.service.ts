@@ -42,7 +42,8 @@ export class TicketsService {
     const project = await this.projectsRepo.findOne({
       where: { id: dto.projectId, deletedAt: IsNull() },
     });
-    if (!project) throw new NotFoundException(`Project ${dto.projectId} not found`);
+    if (!project)
+      throw new NotFoundException(`Project ${dto.projectId} not found`);
 
     const ticket = this.ticketsRepo.create({
       title: dto.title,
@@ -218,7 +219,15 @@ export class TicketsService {
 
   async exportCsv(projectId: string): Promise<string> {
     const tickets = await this.findByProject(projectId);
-    const columns = ['id', 'title', 'description', 'status', 'priority', 'type', 'assigneeId'];
+    const columns = [
+      'id',
+      'title',
+      'description',
+      'status',
+      'priority',
+      'type',
+      'assigneeId',
+    ];
     return stringify(
       tickets.map((t) => ({
         id: t.id,

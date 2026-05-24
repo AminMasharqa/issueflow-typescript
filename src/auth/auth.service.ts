@@ -1,4 +1,9 @@
-﻿import { HttpException, HttpStatus, Injectable, ServiceUnavailableException } from '@nestjs/common';
+﻿import {
+  HttpException,
+  HttpStatus,
+  Injectable,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { randomUUID } from 'crypto';
 import * as bcrypt from 'bcrypt';
@@ -51,7 +56,11 @@ export class AuthService {
   async logout(token: string): Promise<void> {
     let decoded: { jti?: string; exp?: number; sub?: string } | null = null;
     try {
-      decoded = this.jwtService.decode(token) as { jti?: string; exp?: number; sub?: string } | null;
+      decoded = this.jwtService.decode(token) as {
+        jti?: string;
+        exp?: number;
+        sub?: string;
+      } | null;
     } catch {
       // Malformed token — already invalid, nothing to deny
       return;
@@ -78,7 +87,9 @@ export class AuthService {
       );
 
       if (redisError) {
-        throw new ServiceUnavailableException('Token deny-list service is unavailable');
+        throw new ServiceUnavailableException(
+          'Token deny-list service is unavailable',
+        );
       }
     }
   }

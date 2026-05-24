@@ -155,7 +155,11 @@ describe('DependenciesService – Phase 07', () => {
     depsRepo.findOne.mockResolvedValue(dep);
     depsRepo.remove.mockResolvedValue(dep);
 
-    await service.removeDependency('ticket-blocked', 'ticket-blocker', 'admin-1');
+    await service.removeDependency(
+      'ticket-blocked',
+      'ticket-blocker',
+      'admin-1',
+    );
 
     expect(depsRepo.remove).toHaveBeenCalledWith(dep);
     expect(auditLog.log).toHaveBeenCalledWith(
@@ -246,8 +250,14 @@ describe('TicketsService – dependency blockers (U-DEP-05/06)', () => {
       providers: [
         TicketsService,
         { provide: getRepositoryToken(Ticket), useValue: mockTicketsRepo },
-        { provide: getRepositoryToken(TicketDependency), useValue: { find: jest.fn() } },
-        { provide: getRepositoryToken(Project), useValue: { findOne: jest.fn() } },
+        {
+          provide: getRepositoryToken(TicketDependency),
+          useValue: { find: jest.fn() },
+        },
+        {
+          provide: getRepositoryToken(Project),
+          useValue: { findOne: jest.fn() },
+        },
         { provide: AuditLogService, useValue: { log: jest.fn() } },
       ],
     }).compile();
@@ -257,7 +267,10 @@ describe('TicketsService – dependency blockers (U-DEP-05/06)', () => {
 
   // U-DEP-05
   it('U-DEP-05: ticket with open blockers cannot transition to DONE', async () => {
-    const ticket = makeTicket({ id: 'ticket-1', status: TicketStatus.IN_REVIEW });
+    const ticket = makeTicket({
+      id: 'ticket-1',
+      status: TicketStatus.IN_REVIEW,
+    });
     mockManager.findOne.mockResolvedValue(ticket);
     mockManager.find.mockResolvedValue([
       {
@@ -273,7 +286,10 @@ describe('TicketsService – dependency blockers (U-DEP-05/06)', () => {
 
   // U-DEP-06
   it('U-DEP-06: ticket with all blockers DONE can transition to DONE', async () => {
-    const ticket = makeTicket({ id: 'ticket-1', status: TicketStatus.IN_REVIEW });
+    const ticket = makeTicket({
+      id: 'ticket-1',
+      status: TicketStatus.IN_REVIEW,
+    });
     mockManager.findOne.mockResolvedValue(ticket);
     mockManager.find.mockResolvedValue([
       {

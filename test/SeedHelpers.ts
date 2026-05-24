@@ -17,7 +17,7 @@ let counter = 0;
 
 function nextSuffix(): string {
   counter += 1;
-  return `${Date.now().toString(36)}_${counter}`;
+  return `${Date.now().toString(36)}_${process.pid}_${counter}`;
 }
 
 /** Bind the Nest app once in beforeAll before calling seed helpers. */

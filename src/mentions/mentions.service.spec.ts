@@ -40,7 +40,7 @@ const makeUserQB = (user: User | null) => ({
   getOne: jest.fn().mockResolvedValue(user),
 });
 
-// ── repo factories ─────────────────────────────────────────────────────────── 
+// ── repo factories ───────────────────────────────────────────────────────────
 const mockMentionsRepo = () => ({
   find: jest.fn(),
   create: jest.fn((dto: any) => dto),
@@ -138,7 +138,9 @@ describe('MentionsService', () => {
         .mockReturnValueOnce(makeUserQB(alice))
         .mockReturnValueOnce(makeUserQB(bob));
 
-      const usernames = service.extractUsernames('@alice and @bob please review');
+      const usernames = service.extractUsernames(
+        '@alice and @bob please review',
+      );
       expect(usernames).toHaveLength(2);
 
       const users = await service.resolveUsers(usernames);
@@ -233,12 +235,20 @@ describe('MentionsService', () => {
       const earlier = new Date('2024-02-01T10:00:00Z');
 
       const commentNewer = {
-        id: 'cn1', ticketId: 't1', authorId: 'a1',
-        content: 'newer', createdAt: now, updatedAt: now,
+        id: 'cn1',
+        ticketId: 't1',
+        authorId: 'a1',
+        content: 'newer',
+        createdAt: now,
+        updatedAt: now,
       };
       const commentOlder = {
-        id: 'co1', ticketId: 't1', authorId: 'a1',
-        content: 'older', createdAt: earlier, updatedAt: earlier,
+        id: 'co1',
+        ticketId: 't1',
+        authorId: 'a1',
+        content: 'older',
+        createdAt: earlier,
+        updatedAt: earlier,
       };
 
       const mentionNewer = makeMention('m1', 'cn1', 'u1', alice, commentNewer);
@@ -266,8 +276,12 @@ describe('MentionsService', () => {
       const alice = makeUser('u1', 'alice');
 
       const makeComment = (id: string, date: Date) => ({
-        id, ticketId: 't1', authorId: 'a1',
-        content: `content-${id}`, createdAt: date, updatedAt: date,
+        id,
+        ticketId: 't1',
+        authorId: 'a1',
+        content: `content-${id}`,
+        createdAt: date,
+        updatedAt: date,
       });
 
       const dates = [

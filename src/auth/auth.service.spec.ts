@@ -26,7 +26,9 @@ const makeUser = (overrides: Partial<User> = {}): User =>
 
 describe('AuthService', () => {
   let authService: AuthService;
-  let usersService: jest.Mocked<Pick<UsersService, 'findByUsername' | 'findOne'>>;
+  let usersService: jest.Mocked<
+    Pick<UsersService, 'findByUsername' | 'findOne'>
+  >;
   let jwtService: jest.Mocked<Pick<JwtService, 'sign' | 'decode'>>;
   let denyList: jest.Mocked<Pick<JwtDenyListService, 'deny' | 'isDenied'>>;
 
@@ -75,7 +77,10 @@ describe('AuthService', () => {
     const user = makeUser({ password: hashed });
     (usersService.findByUsername as jest.Mock).mockResolvedValue(user);
 
-    const result = await authService.login({ username: 'testuser', password: plainPassword });
+    const result = await authService.login({
+      username: 'testuser',
+      password: plainPassword,
+    });
 
     expect(result.accessToken).toBe('signed.jwt.token');
     expect(result.tokenType).toBe('Bearer');
@@ -179,7 +184,11 @@ describe('JwtStrategy (getMe)', () => {
         {
           provide: ConfigService,
           useValue: {
-            get: jest.fn().mockImplementation((_key: string, def: unknown) => def ?? 'secret'),
+            get: jest
+              .fn()
+              .mockImplementation(
+                (_key: string, def: unknown) => def ?? 'secret',
+              ),
           },
         },
         {
@@ -203,7 +212,10 @@ describe('JwtStrategy (getMe)', () => {
     (usersService.findOne as jest.Mock).mockResolvedValue(mockUser);
     (denyList.isDenied as jest.Mock).mockResolvedValue(false);
 
-    const result = await jwtStrategy.validate({ sub: mockUser.id, jti: 'active-jti' });
+    const result = await jwtStrategy.validate({
+      sub: mockUser.id,
+      jti: 'active-jti',
+    });
 
     expect(result).toEqual(mockUser);
     expect(usersService.findOne).toHaveBeenCalledWith(mockUser.id);

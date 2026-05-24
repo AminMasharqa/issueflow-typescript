@@ -24,9 +24,15 @@ describe('Auth E2E – Phase 01', () => {
 
     app = moduleFixture.createNestApplication();
     app.useGlobalPipes(
-      new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
     );
-    app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
+    app.useGlobalInterceptors(
+      new ClassSerializerInterceptor(app.get(Reflector)),
+    );
     app.useGlobalFilters(new AllExceptionsFilter());
     await app.init();
 
@@ -140,7 +146,12 @@ describe('Auth E2E – Phase 01', () => {
   it('E-AUTH-08: Using expired JWT returns 401', async () => {
     const jwtSecret = process.env.JWT_SECRET ?? 'secret';
     const expiredToken = jwt.sign(
-      { sub: 'fake-user-id', username: USERNAME, role: 'ADMIN', jti: 'expired-jti' },
+      {
+        sub: 'fake-user-id',
+        username: USERNAME,
+        role: 'ADMIN',
+        jti: 'expired-jti',
+      },
       jwtSecret,
       { expiresIn: -1 },
     );

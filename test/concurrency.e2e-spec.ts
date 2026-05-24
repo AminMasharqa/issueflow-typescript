@@ -32,7 +32,9 @@ describe('Concurrency Guards E2E – Phase 15', () => {
         transform: true,
       }),
     );
-    app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
+    app.useGlobalInterceptors(
+      new ClassSerializerInterceptor(app.get(Reflector)),
+    );
     app.useGlobalFilters(new AllExceptionsFilter());
     await app.init();
 
@@ -50,7 +52,10 @@ describe('Concurrency Guards E2E – Phase 15', () => {
     const commentRes = await request(app.getHttpServer())
       .post(`/tickets/${ticketId}/comments`)
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ content: 'Initial comment for concurrency test', authorId: adminId });
+      .send({
+        content: 'Initial comment for concurrency test',
+        authorId: adminId,
+      });
 
     expect(commentRes.status).toBe(200);
     commentId = commentRes.body.id;
