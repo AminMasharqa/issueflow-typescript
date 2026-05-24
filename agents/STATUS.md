@@ -9,7 +9,7 @@
 | 03 | Project Management | ✅ DONE | 15 | 15 | — | 2026-05-24 |
 | 04 | Ticket Management | ✅ DONE | 38 | 38 | — | 2026-05-24 |
 | 05 | Comment Management | ✅ DONE | 17 | 17 | — | 2026-05-24 |
-| 06 | Audit Log | ⬜ TODO | — | — | — | — |
+| 06 | Audit Log | ✅ DONE | 16 | 16 | — | 2026-05-24 |
 | 07 | Ticket Dependencies | ⬜ TODO | — | — | — | — |
 | 08 | Attachments | ⬜ TODO | — | — | — | — |
 | 09 | Export & Import | ⬜ TODO | — | — | — | — |
