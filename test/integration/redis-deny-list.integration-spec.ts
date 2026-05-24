@@ -153,4 +153,51 @@ describe('Redis JWT Deny-List Integration – Phase 17', () => {
       setSeedApp(app);
     }
   });
+
+  // I-REDIS-06 ─────────────────────────────────────────────────────────────────
+  it('I-REDIS-06: logout audit log entry is still written even if Redis momentarily fails', async () => {
+    const failingRedis = new Redis('redis://localhost:6379/1', {
+      maxRetriesPerRequest: 0,
+    });
+
+    let failApp: INestApplication | null = null;
+    try {
+      failApp = await buildApp(failingRedis);
+      setSeedApp(failApp);
+
+      const { token, user } = await createAdminUser();
+
+      // Fetch audit log count before logout attempt
+      const beforeRes = await request(failApp.getHttpServer())
+        .get('/audit-logs')
+        .set('Authorization', `Bearer ${token}`);
+      const countBefore: number = beforeRes.body.length;
+
+      // Disconnect Redis — logout will throw 503 but audit log must still be written
+      failingRedis.disconnect();
+
+      const logoutRes = await request(failApp.getHttpServer())
+        .post('/auth/logout')
+        .set('Authorization', `Bearer ${token}`);
+      expect(logoutRes.status).toBe(503);
+
+      // Use a fresh token for the same user to check audit logs
+      // (the old token is not denied since Redis failed)
+      const loginRes = await request(failApp.getHttpServer())
+        .post('/auth/login')
+        .send({ username: user.username, password: 'pass123' });
+      const freshToken: string = loginRes.body.accessToken;
+
+      const afterRes = await request(failApp.getHttpServer())
+        .get('/audit-logs')
+        .set('Authorization', `Bearer ${freshToken}`);
+      const countAfter: number = afterRes.body.length;
+
+      // Audit log should have one more entry (LOGOUT event)
+      expect(countAfter).toBeGreaterThan(countBefore);
+    } finally {
+      if (failApp) await failApp.close();
+      setSeedApp(app);
+    }
+  });
 });

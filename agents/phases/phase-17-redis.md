@@ -34,7 +34,7 @@ This phase covers section 17 of TESTS.md.
 | I-REDIS-03 | Two different JTIs for the same user are tracked independently | [x] |
 | I-REDIS-04 | Fresh Redis instance (after flush) has empty deny-list; valid token passes | [x] |
 | I-REDIS-05 | Redis connection failure causes `POST /auth/logout` to return 503, not unhandled 500 | [x] |
-| I-REDIS-06 | Logout audit log entry is still written even if Redis momentarily fails | BLOCKED — no audit log in logout |
+| I-REDIS-06 | Logout audit log entry is still written even if Redis momentarily fails | [x] |
 
 ## Agent Checklist (complete in order)
 - [x] Read MASTER.md
@@ -46,7 +46,7 @@ This phase covers section 17 of TESTS.md.
 - [x] Commit: "test(phase-17): Redis JWT deny-list — N tests passing"
 - [x] Output session summary
 
-## Status: ✅ DONE — 2026-05-24 — 9 tests passing (I-REDIS-06 BLOCKED: no audit log in logout)
+## Status: ✅ DONE — 2026-05-24 — 10 tests passing
 
 ## Known Gotchas for This Phase
 - Use Redis DB index 1 (`redis://localhost:6379/1`) for integration tests — never DB 0 (production). Call `redis.flushdb()` in `beforeEach` to guarantee a clean state.

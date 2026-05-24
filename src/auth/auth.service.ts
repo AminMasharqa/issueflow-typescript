@@ -4,6 +4,7 @@ import { randomUUID } from 'crypto';
 import * as bcrypt from 'bcrypt';
 import { UsersService } from '../users/users.service';
 import { JwtDenyListService } from './jwt-deny-list.service';
+import { AuditLogService } from '../audit-log/audit-log.service';
 import { LoginDto } from './dto/login.dto';
 
 @Injectable()
@@ -12,6 +13,7 @@ export class AuthService {
     private usersService: UsersService,
     private jwtService: JwtService,
     private denyList: JwtDenyListService,
+    private auditLogService: AuditLogService,
   ) {}
 
   async login(
@@ -47,9 +49,9 @@ export class AuthService {
   }
 
   async logout(token: string): Promise<void> {
-    let decoded: { jti?: string; exp?: number } | null = null;
+    let decoded: { jti?: string; exp?: number; sub?: string } | null = null;
     try {
-      decoded = this.jwtService.decode(token) as { jti?: string; exp?: number } | null;
+      decoded = this.jwtService.decode(token) as { jti?: string; exp?: number; sub?: string } | null;
     } catch {
       // Malformed token — already invalid, nothing to deny
       return;
@@ -58,9 +60,24 @@ export class AuthService {
     if (decoded?.jti && decoded?.exp) {
       const now = Math.floor(Date.now() / 1000);
       const ttl = decoded.exp - now;
+
+      let redisError: unknown = null;
       try {
         await this.denyList.deny(decoded.jti, ttl);
-      } catch {
+      } catch (err) {
+        redisError = err;
+      }
+
+      // Audit log always fires — even when Redis failed
+      await this.auditLogService.log(
+        decoded.sub ?? null,
+        'LOGOUT',
+        'USER',
+        decoded.sub ?? '',
+        {},
+      );
+
+      if (redisError) {
         throw new ServiceUnavailableException('Token deny-list service is unavailable');
       }
     }

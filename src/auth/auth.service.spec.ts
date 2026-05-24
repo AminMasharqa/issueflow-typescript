@@ -6,6 +6,7 @@ import * as bcrypt from 'bcrypt';
 import { AuthService } from './auth.service';
 import { UsersService } from '../users/users.service';
 import { JwtDenyListService, REDIS_CLIENT } from './jwt-deny-list.service';
+import { AuditLogService } from '../audit-log/audit-log.service';
 import { JwtStrategy } from './jwt.strategy';
 import { User, UserRole } from '../entities/user.entity';
 
@@ -53,6 +54,10 @@ describe('AuthService', () => {
             deny: jest.fn().mockResolvedValue(undefined),
             isDenied: jest.fn().mockResolvedValue(false),
           },
+        },
+        {
+          provide: AuditLogService,
+          useValue: { log: jest.fn().mockResolvedValue(undefined) },
         },
       ],
     }).compile();

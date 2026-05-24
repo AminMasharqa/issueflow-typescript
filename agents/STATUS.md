@@ -20,7 +20,7 @@
 | 14 | Workload API | ✅ DONE | 5 | 5 | — | 2026-05-24 |
 | 15 | Concurrency Guards | ✅ DONE | 7 | 7 | — | 2026-05-24 |
 | 16 | Auth Guard Sweep | ✅ DONE | 28 | 28 | — | 2026-05-24 |
-| 17 | Redis – JWT Deny-List | ✅ DONE | 9 | 9 | I-REDIS-06 | 2026-05-24 |
+| 17 | Redis – JWT Deny-List | ✅ DONE | 10 | 10 | — | 2026-05-24 |
 | 18 | MinIO – Attachments | ⬜ TODO | — | — | — | — |
 
 ## Legend
@@ -31,4 +31,3 @@
 
 ## Blocked Test Notes
 <!-- Agent appends here when a test is BLOCKED -->
-- **I-REDIS-06** (Phase 17): `AuthService.logout()` has no audit log call — the test "logout audit log entry still written on Redis failure" cannot pass without adding `AuditLogService` to the logout flow. Marked BLOCKED per phase-17 known gotchas.
